@@ -1,6 +1,6 @@
 # Seonghyeon Lim — Personal Website
 
-영문 연구자 홈페이지입니다. 다운로드용 CV는 `assets/Seonghyeon_Lim_CV.pdf`이며, 2026년 11월 6일 논문 링크를 갱신했습니다. 로컬 LaTeX 원본은 `../CV/main.tex`입니다.
+영문 연구자 홈페이지입니다. 다운로드용 CV는 `assets/Seonghyeon_Lim_CV.pdf`이며, 2026년 11월 24일 기준 `../CV/main.tex`의 내용과 최신 `../CV/main.pdf`를 반영했습니다.
 
 ## 로컬에서 보기
 
@@ -25,9 +25,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 - `assets/videos/`: 페이지 하단 Videos 섹션의 MP4 영상 5개 (MAPO, OpenHEART, Offline RL locomotion·manipulation, legged manipulation (ongoing))
 - `publication-images.json`: 이미지 설명, 캡션 및 출처 링크
 
-Publications는 All 목록으로 논문 8편을 항상 모두 표시합니다. JavaScript를 끄거나 인쇄할 때도 모든 논문이 포함됩니다.
+Publications는 All 목록으로 논문 9편을 항상 모두 표시합니다. JavaScript를 끄거나 인쇄할 때도 모든 논문이 포함됩니다.
 
-논문 제목, 상태 및 링크는 최신 CV를 기준으로 반영했습니다. MAPO의 OpenReview/Project 링크와 Modular Robotic Platform의 Paper/Project 링크를 포함하며, Adaptive Value Anchoring는 학회명과 연도 없이 Under review로 표시합니다. 공개 링크가 없는 논문에는 임의의 링크를 추가하지 않았습니다. 대회는 최신 CV에 수록된 ICRA 2025와 iGEM 2022 두 항목을 표시합니다.
+소개, 학력, 논문 제목, 상태 및 링크는 최신 CV를 기준으로 반영했습니다. 연구 소개에는 humanoid whole-body control과 UMI-to-humanoid transfer를 명시하고, 박사과정 지도교수는 Kimin Lee, Hyun Myung 순서로 표시하며, 학부 GPA는 제외했습니다. MAPO의 OpenReview/Project 링크와 Modular Robotic Platform의 Paper/Project 링크를 포함하며, Adaptive Value Anchoring는 ICLR 2027, Under review로 표시합니다. Conservative Visual-Geometric Fusion (ICCAS 2026)을 포함하고, 공개 링크가 없는 논문에는 임의의 링크를 추가하지 않았습니다. 대회는 최신 CV에 수록된 ICRA 2025와 iGEM 2022 두 항목을 표시합니다.
 
 PDF 교체 시 `assets/Seonghyeon_Lim_CV.pdf`를 새 파일로 덮어쓰면 됩니다. CV의 변경 사항이 웹 본문에 자동으로 반영되지는 않습니다.
 
@@ -40,6 +40,7 @@ PDF 교체 시 `assets/Seonghyeon_Lim_CV.pdf`를 새 파일로 덮어쓰면 됩�
 | Adaptive Value Anchoring | `value-anchoring.webp` |
 | MAPO | `mapo.webp` |
 | OpenHEART | `openheart.webp` |
+| Conservative Visual-Geometric Fusion | `visual-geometric-fusion.webp` |
 | IK Compensation | `ik-compensation.webp` |
 | ST-CBS | `st-cbs.webp` |
 | Whole-Body Control / Terrain Estimation | `whole-body-control.webp` |
