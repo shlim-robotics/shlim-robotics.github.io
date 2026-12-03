@@ -25,7 +25,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 - `assets/videos/`: 페이지 하단 Videos 섹션의 MP4 영상 5개 (MAPO, OpenHEART, Offline RL locomotion·manipulation, legged manipulation (ongoing))
 - `publication-images.json`: 이미지 설명, 캡션 및 출처 링크
 
-Publications는 기본으로 Selected 목록(Adaptive Value Anchoring, MAPO, OpenHEART 3편)을 보여주고, All을 누르면 논문 10편을 모두 표시합니다. 논문 항목의 `<article>`에 `data-selected="true"`를 넣으면 Selected 목록에 포함되며, 편수가 바뀌면 All 버튼의 숫자도 함께 수정하세요. JavaScript를 끄거나 인쇄할 때는 모든 논문이 표시됩니다.
+Publications는 기본으로 All 목록(논문 10편)을 보여주고, Selected를 누르면 Adaptive Value Anchoring, MAPO, OpenHEART 3편만 표시합니다. 논문 항목의 `<article>`에 `data-selected="true"`를 넣으면 Selected 목록에 포함되며, 편수가 바뀌면 All 버튼의 숫자도 함께 수정하세요. JavaScript를 끄거나 인쇄할 때는 모든 논문이 표시됩니다.
 
 소개, 학력, 논문 제목, 상태 및 링크는 최신 CV를 기준으로 반영했습니다. 연구 소개에는 humanoid whole-body control과 UMI-to-humanoid transfer를 명시하고, 박사과정 지도교수는 Kimin Lee, Hyun Myung 순서로 표시하며, 학부 GPA는 제외했습니다. MAPO의 OpenReview/Project 링크와 Modular Robotic Platform의 Paper/Project 링크를 포함하며, Adaptive Value Anchoring는 ICLR 2027, Under review로 표시합니다. AIM (RiTA 2026)은 To appear와 Award로 표시하고, Conservative Visual-Geometric Fusion (ICCAS 2026)을 포함하며, 공개 링크가 없는 논문에는 임의의 링크를 추가하지 않았습니다. 대회는 최신 CV에 수록된 ICRA 2025와 iGEM 2022 두 항목을 표시합니다.
 

@@ -23,7 +23,7 @@
       button.addEventListener("click", () => filterPublications(button.dataset.filter));
     });
     filters.hidden = false;
-    filterPublications("selected", false);
+    filterPublications("all", false);
   }
 
   const navigationLinks = Array.from(document.querySelectorAll(".navigation a"));
