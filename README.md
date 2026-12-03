@@ -1,6 +1,6 @@
 # Seonghyeon Lim — Personal Website
 
-영문 연구자 홈페이지입니다. 다운로드용 CV는 `assets/Seonghyeon_Lim_CV.pdf`이며, 2026년 11월 24일 기준 `../CV/main.tex`의 내용과 최신 `../CV/main.pdf`를 반영했습니다.
+영문 연구자 홈페이지입니다. 다운로드용 CV는 `assets/Seonghyeon_Lim_CV.pdf`이며, 2026년 12월 3일 기준 `../CV/main.tex`의 내용과 최신 `../CV/main.pdf`를 반영했습니다.
 
 ## 로컬에서 보기
 
@@ -18,16 +18,16 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 - `index.html`: 소개, 논문, 학력, 대회, 로봇 플랫폼, 영상 및 링크
 - `styles.css`: 데스크톱/모바일 레이아웃과 색상
-- `script.js`: 현재 섹션 표시
+- `script.js`: Selected/All 논문 필터와 현재 섹션 표시
 - `assets/seonghyeon-lim.jpg`: 웹용으로 크기를 줄인 프로필 사진
 - `assets/Seonghyeon_Lim_CV.pdf`: 다운로드용 CV
 - `assets/publications/`: 논문별 썸네일 이미지
 - `assets/videos/`: 페이지 하단 Videos 섹션의 MP4 영상 5개 (MAPO, OpenHEART, Offline RL locomotion·manipulation, legged manipulation (ongoing))
 - `publication-images.json`: 이미지 설명, 캡션 및 출처 링크
 
-Publications는 All 목록으로 논문 9편을 항상 모두 표시합니다. JavaScript를 끄거나 인쇄할 때도 모든 논문이 포함됩니다.
+Publications는 기본으로 Selected 목록(Adaptive Value Anchoring, MAPO, OpenHEART 3편)을 보여주고, All을 누르면 논문 10편을 모두 표시합니다. 논문 항목의 `<article>`에 `data-selected="true"`를 넣으면 Selected 목록에 포함되며, 편수가 바뀌면 All 버튼의 숫자도 함께 수정하세요. JavaScript를 끄거나 인쇄할 때는 모든 논문이 표시됩니다.
 
-소개, 학력, 논문 제목, 상태 및 링크는 최신 CV를 기준으로 반영했습니다. 연구 소개에는 humanoid whole-body control과 UMI-to-humanoid transfer를 명시하고, 박사과정 지도교수는 Kimin Lee, Hyun Myung 순서로 표시하며, 학부 GPA는 제외했습니다. MAPO의 OpenReview/Project 링크와 Modular Robotic Platform의 Paper/Project 링크를 포함하며, Adaptive Value Anchoring는 ICLR 2027, Under review로 표시합니다. Conservative Visual-Geometric Fusion (ICCAS 2026)을 포함하고, 공개 링크가 없는 논문에는 임의의 링크를 추가하지 않았습니다. 대회는 최신 CV에 수록된 ICRA 2025와 iGEM 2022 두 항목을 표시합니다.
+소개, 학력, 논문 제목, 상태 및 링크는 최신 CV를 기준으로 반영했습니다. 연구 소개에는 humanoid whole-body control과 UMI-to-humanoid transfer를 명시하고, 박사과정 지도교수는 Kimin Lee, Hyun Myung 순서로 표시하며, 학부 GPA는 제외했습니다. MAPO의 OpenReview/Project 링크와 Modular Robotic Platform의 Paper/Project 링크를 포함하며, Adaptive Value Anchoring는 ICLR 2027, Under review로 표시합니다. AIM (RiTA 2026)은 To appear와 Award로 표시하고, Conservative Visual-Geometric Fusion (ICCAS 2026)을 포함하며, 공개 링크가 없는 논문에는 임의의 링크를 추가하지 않았습니다. 대회는 최신 CV에 수록된 ICRA 2025와 iGEM 2022 두 항목을 표시합니다.
 
 PDF 교체 시 `assets/Seonghyeon_Lim_CV.pdf`를 새 파일로 덮어쓰면 됩니다. CV의 변경 사항이 웹 본문에 자동으로 반영되지는 않습니다.
 
@@ -40,6 +40,7 @@ PDF 교체 시 `assets/Seonghyeon_Lim_CV.pdf`를 새 파일로 덮어쓰면 됩�
 | Adaptive Value Anchoring | `value-anchoring.webp` |
 | MAPO | `mapo.webp` |
 | OpenHEART | `openheart.webp` |
+| AIM | `aim.webp` |
 | Conservative Visual-Geometric Fusion | `visual-geometric-fusion.webp` |
 | IK Compensation | `ik-compensation.webp` |
 | ST-CBS | `st-cbs.webp` |

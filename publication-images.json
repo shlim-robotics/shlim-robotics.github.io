@@ -13,6 +13,9 @@
     "caption": "Fig. 1",
     "source": "https://arxiv.org/pdf/2603.05830#page=1"
   },
+  "aim": {
+    "alt": "Research figure from AIM: Attention As Implicit Masking for Whole-Body Legged Manipulation"
+  },
   "visual-geometric-fusion": {
     "alt": "Research figure from Conservative Visual-Geometric Fusion for Off-Road Traversability Estimation"
   },

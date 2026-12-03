@@ -53,11 +53,14 @@
       <section class="section" id="publications" aria-labelledby="publications-title">
         <div class="section-heading">
           <h2 id="publications-title">Publications</h2>
-          <span class="publication-view">All <span class="count">9</span></span>
+          <div class="publication-filters" role="group" aria-label="Filter publications" hidden>
+            <button type="button" data-filter="selected" aria-pressed="true" aria-controls="publication-list">Selected</button>
+            <button type="button" data-filter="all" aria-pressed="false" aria-controls="publication-list">All <span class="count">10</span></button>
+          </div>
         </div>
-        <p class="section-note">* Equal contribution.</p>
+        <p class="section-note">* Equal contribution. <span id="publication-status" class="sr-only" role="status" aria-live="polite"></span></p>
         <div class="publication-list" id="publication-list">
-          <article class="paper" data-paper="value-anchoring">
+          <article class="paper" data-paper="value-anchoring" data-selected="true">
             <div class="paper-year">2027</div>
             <div class="paper-content">
               <h3>Adaptive Value Anchoring for Long-Horizon Stitching in Offline Reinforcement Learning</h3>
@@ -65,7 +68,7 @@
               <p class="venue">International Conference on Learning Representations <strong>(ICLR)</strong>, 2027 <span class="badge badge-neutral">Under review</span></p>
             </div>
           </article>
-          <article class="paper" data-paper="mapo">
+          <article class="paper" data-paper="mapo" data-selected="true">
             <div class="paper-year">2026</div>
             <div class="paper-content">
               <h3><a href="https://openreview.net/forum?id=Tk1gtgOESR" target="_blank" rel="noopener noreferrer">MAPO: Mixture of Experts with Alternating Policy Optimization for Universal Humanoid Motion Tracking</a></h3>
@@ -74,13 +77,21 @@
               <div class="paper-links"><a href="https://openreview.net/forum?id=Tk1gtgOESR" target="_blank" rel="noopener noreferrer">Paper <span aria-hidden="true">↗</span></a><a href="https://mapo-corl2026.github.io/MAPO/" target="_blank" rel="noopener noreferrer">Project <span aria-hidden="true">↗</span></a></div>
             </div>
           </article>
-          <article class="paper" data-paper="openheart">
+          <article class="paper" data-paper="openheart" data-selected="true">
             <div class="paper-year">2026</div>
             <div class="paper-content">
               <h3><a href="https://arxiv.org/abs/2603.05830" target="_blank" rel="noopener noreferrer">OpenHEART: Opening Heterogeneous Articulated Objects with a Legged Manipulator</a></h3>
               <p class="authors"><strong>Seonghyeon Lim</strong>, H. Lee, S. Lee, I. M. A. Nahrendra, and H. Myung</p>
               <p class="venue">IEEE International Conference on Robotics and Automation <strong>(ICRA)</strong>, 2026 <span class="badge">Oral Presentation (216 / 2,779 = 7.8%)</span></p>
               <div class="paper-links"><a href="https://arxiv.org/abs/2603.05830" target="_blank" rel="noopener noreferrer">Paper <span aria-hidden="true">↗</span></a><a href="https://openheart-icra.github.io/OpenHEART/" target="_blank" rel="noopener noreferrer">Project <span aria-hidden="true">↗</span></a></div>
+            </div>
+          </article>
+          <article class="paper" data-paper="aim">
+            <div class="paper-year">2026</div>
+            <div class="paper-content">
+              <h3>AIM: Attention As Implicit Masking for Whole-Body Legged Manipulation</h3>
+              <p class="authors">C. E. Lee, <strong>Seonghyeon Lim</strong>, H. Lee, and H. Myung</p>
+              <p class="venue">International Conference on Robot Intelligence Technology and Applications <strong>(RiTA)</strong>, 2026 <span class="badge badge-neutral">To appear</span> <span class="badge">Award</span></p>
             </div>
           </article>
           <article class="paper" data-paper="visual-geometric-fusion">

@@ -20,7 +20,7 @@ image_count = 0
 
 def add_publication_image(match):
     global image_count
-    key, body = match.group("key", "body")
+    key, attrs, body = match.group("key", "attrs", "body")
     metadata = image_metadata.get(key, {})
     image_path = next((ROOT / "assets" / "publications" / f"{key}{suffix}"
                        for suffix in (".webp", ".png", ".jpg", ".jpeg", ".gif")
@@ -37,10 +37,10 @@ def add_publication_image(match):
               </a>
             </figure>
 '''
-    return f'<article class="paper paper-with-figure" data-paper="{key}">{body.rstrip()}\n{figure}          </article>'
+    return f'<article class="paper paper-with-figure" data-paper="{key}"{attrs}>{body.rstrip()}\n{figure}          </article>'
 
 html = re.sub(
-    r'<article class="paper" data-paper="(?P<key>[a-z0-9-]+)">(?P<body>.*?)</article>',
+    r'<article class="paper" data-paper="(?P<key>[a-z0-9-]+)"(?P<attrs>[^>]*)>(?P<body>.*?)</article>',
     add_publication_image,
     (ROOT / "index.html").read_text(),
     flags=re.DOTALL,
