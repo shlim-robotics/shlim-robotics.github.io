@@ -1,6 +1,6 @@
 {
   "value-anchoring": {
-    "alt": "Research figure from Adaptive Value Anchoring",
+    "alt": "Figure 1 from Adaptive Value Anchoring: fixed horizon reduction skips junction states, while Adaptive Value Anchoring anchors TD backups to junction states",
     "caption": "Fig. 1"
   },
   "mapo": {
