@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Adaptive Value Anchoring (AVA)</title>
+    <meta name="author" content="Seonghyeon Lim">
+    <meta name="description" content="Adaptive Value Anchoring (AVA) adapts backup lengths to bootstrap from junction states, mitigating bias accumulation while preserving stitching in offline goal-conditioned RL. ICLR 2027.">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Adaptive Value Anchoring for Long-Horizon Stitching in Offline Reinforcement Learning">
+    <meta property="og:description" content="Horizon reduction can hinder stitching. AVA anchors TD backups to junction states to preserve stitching under horizon reduction. ICLR 2027.">
+    <meta property="og:url" content="https://shlim-robotics.github.io/ava/">
+    <meta property="og:image" content="https://shlim-robotics.github.io/ava/img/og.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="css/app.css?v=20261223">
+
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+<main class="container" id="main">
+
+    <!-- ============================== Title ============================== -->
+    <div class="row">
+        <h1>
+            Adaptive Value Anchoring for Long-Horizon Stitching<br class="desktop-only"> in Offline Reinforcement Learning<br>
+            <small><b>ICLR 2027</b></small>
+        </h1>
+    </div>
+
+    <div class="row text-center">
+        <ul class="list-inline authors">
+            <li><a href="https://shlim-robotics.github.io/" target="_blank" rel="noopener">Seonghyeon Lim</a><sup>1</sup></li>
+            <li><a href="https://sites.google.com/view/kiminlee" target="_blank" rel="noopener">Kimin Lee</a><sup>2,3&dagger;</sup></li>
+            <li><a href="https://urobot.kaist.ac.kr/" target="_blank" rel="noopener">Hyun Myung</a><sup>1&dagger;</sup></li>
+        </ul>
+        <p class="affiliations">
+            <span><sup>1</sup>School of Electrical Engineering, KAIST</span>
+            <span><sup>2</sup>Graduate School of AI, KAIST</span>
+            <span><sup>3</sup>Config</span>
+            <span class="note"><sup>&dagger;</sup>Corresponding authors</span>
+        </p>
+    </div>
+
+    <div class="row text-center">
+        <ul class="list-inline links">
+            <li><span class="soon">Paper <small>(coming soon)</small></span></li>
+            <li><a href="#video">Video</a></li>
+            <li><span class="soon">Code <small>(coming soon)</small></span></li>
+            <li><a href="#bibtex">BibTeX</a></li>
+        </ul>
+    </div>
+
+    <!-- ============================== Overview video ============================== -->
+    <div class="row" id="video">
+        <figure>
+            <video controls playsinline preload="metadata" poster="img/posters/overview.webp" aria-label="Overview video of Adaptive Value Anchoring">
+                <source src="videos/overview.mp4" type="video/mp4">
+            </video>
+            <figcaption>Overview video (5 min, no audio).</figcaption>
+        </figure>
+    </div>
+
+    <!-- ============================== Motivation ============================== -->
+    <div class="row">
+        <h2>Motivation</h2>
+        <ul>
+            <li>
+                An important capability of offline goal-conditioned reinforcement learning (GCRL) is <b>stitching</b>,
+                which can improve policies by connecting suboptimal trajectory segments
+                and enable agents to solve long-horizon tasks by combining shorter trajectories.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/stitching.webp" aria-label="Trajectory stitching on antmaze-giant-stitch">
+                <source src="videos/stitching.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+                On <span class="text-task">antmaze-giant-stitch</span>, the maximum episode length is 1000 steps,
+                but the trajectory length in the <span class="text-task">stitch</span> dataset is only 200 steps.
+                Therefore, reaching distant goals requires stitching multiple trajectories.
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                Stitching commonly relies on <b>temporal difference (TD) learning</b>,
+                whose repeated bootstrapping propagates reward signals between trajectories
+                but can also lead to <b>bias accumulation</b> in value estimation.
+            </li>
+            <li>
+                To mitigate bias accumulation, <b>horizon reduction</b> techniques have been proposed.
+                Horizon reduction methods use longer backups to reduce backup depth and potentially mitigate bias accumulation.
+            </li>
+            <li>
+                However, in this paper, we show that horizon reduction can <b>hinder the stitching ability</b> of offline GCRL.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== TL;DR ============================== -->
+    <div class="row">
+        <hr>
+        <h2>TL;DR</h2>
+        <ul>
+            <li>
+                Here is a summary of the paper:
+                <div class="block-takeaway">
+                    <b>(1) Horizon reduction can hinder stitching</b>:
+                    Although longer backups can mitigate bias accumulation by reducing bootstrapping depth,
+                    they can skip <i>junction states</i> where reward signals propagate between trajectories.<br>
+                    <b>(2) Adaptive Value Anchoring (AVA) adapts backup lengths to bootstrap from junction states</b>:
+                    AVA can thereby mitigate bias accumulation while preserving reward propagation between trajectories.<br>
+                    <b>(3) Results</b>:
+                    On long-horizon OGBench tasks that require stitching, AVA improves over the fixed-length counterpart on all seven datasets
+                    and achieves the highest average success rate among the methods compared under common settings.
+                    Moreover, AVA achieves the highest mean success rate in every subsampled setting, where reduced trajectory overlap makes stitching harder.
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== Problem ============================== -->
+    <div class="row">
+        <hr>
+        <h2>Horizon reduction can hinder stitching</h2>
+        <ul>
+            <li>
+                Stitching relies on bootstrapping from the value of a <span class="text-junction">junction state</span> shared by multiple trajectories.
+                Bootstrapping from junction states allows the reward signal to propagate between trajectories.
+            </li>
+            <li>
+                However, a fixed-horizon backup bootstraps only from the value at the segment endpoint.
+                Therefore, the reward signal from another trajectory propagates directly only to states whose backups end at a junction.
+            </li>
+            <li>
+                The value increases induced by the sparsely propagated reward signal can be diluted by lower values at nearby states (<span class="text-dilution">dilution</span>).
+                Moreover, propagation to the next trajectory can fail when the next junction is misaligned with the states that receive the value increase (<span class="text-misalignment">misalignment</span>).
+                In this way, fixed-horizon reduction can hinder stitching.
+            </li>
+        </ul>
+        <figure class="w-70">
+            <img src="img/fig1_teaser.png" width="1902" height="677"
+                 alt="Two diagrams. (a) Under fixed horizon reduction, backups skip the junction state: the value increase is diluted and misaligned with the next trajectory. (b) Adaptive Value Anchoring ends backups at the junction state, so the value propagates to the next trajectory.">
+            <figcaption>
+                (a) Fixed-horizon reduction can hinder stitching by skipping junction states.
+                (b) We propose <i>Adaptive Value Anchoring</i> to preserve stitching under horizon reduction by anchoring TD backups to junction states.
+            </figcaption>
+        </figure>
+
+        <h3>Dilution and misalignment</h3>
+        <ul>
+            <li>
+                In a continuous state space, two trajectories rarely share the same state.
+                Therefore, stitching relies on value function generalization between nearby states on different trajectories.
+            </li>
+            <li>
+                Consider two nearby states from different trajectories.
+                Suppose the reward signal has increased state values along the first trajectory but has not yet propagated along the second trajectory.
+                Value function generalization can transfer the value increase from the first trajectory to the nearby state on the second trajectory.
+                Then, earlier states on the second trajectory can receive the reward signal by bootstrapping from the increased value.
+            </li>
+            <li>
+                Let \(s_t\) denote the state on the second trajectory whose value has increased.
+                Under a fixed \(n\)-step backup, only \(s_{t-n}\) among the earlier states \(s_{t-1}, \ldots, s_{t-n}\) on the second trajectory bootstraps from \(s_t\).
+                Therefore, only \(s_{t-n}\) receives a higher backup target from the increased value.
+                In that case, stitching can be hindered in two ways.
+            </li>
+            <li>
+                The first problem is <span class="text-dilution">dilution</span>.
+                Because the value function tends to assign similar values to nearby states,
+                competition with lower targets can dilute the value increase at \(s_{t-n}\).
+                A potential objection is that expectile regression should prevent dilution by giving greater weight to higher targets.
+                <div class="block-lemma">
+                    <b>Lemma 1.</b>
+                    <i>Suppose a set of nearby states is fitted to a single value.
+                    A fraction \(\alpha \in (0, 1)\) of the backup targets equal \(y^+\), and the rest equal \(y^-\), with \(y^+ > y^-\).
+                    Under the expectile loss \(L_2^\tau(x) = |\tau - \mathbb{1}\{x &lt; 0\}|\,x^2\) with \(\tau \in (0, 1)\), the fitted value is</i>
+                    <span class="text-equation">
+                        $$v^\star = y^- + \rho\,(y^+ - y^-), \qquad \rho = \frac{\tau\alpha}{\tau\alpha + (1-\tau)(1-\alpha)},$$
+                    </span>
+                    <i>where \(\rho\) is the recovery fraction of the target gap.
+                    For a desired recovery fraction \(q \in (0, 1),\) \(\rho \ge q\) holds if and only if</i>
+                    <span class="text-equation">
+                        $$\tau \ge \frac{q(1-\alpha)}{(1-q)\alpha + q(1-\alpha)}.$$
+                    </span>
+                </div>
+                Lemma 1 shows that maintaining the same recovery fraction at smaller \(\alpha\) requires a larger \(\tau\).
+                However, a larger \(\tau\) can make regression harder to optimize.
+            </li>
+            <li>
+                The second problem is <span class="text-misalignment">misalignment</span> across successive stitches.
+                After the first stitch, repeated \(n\)-step backups directly propagate the junction value increase along the trajectory only to \(s_{t-n}, s_{t-2n}, \ldots\).
+                Expectile regression reweights residuals but does not change the bootstrap endpoints.
+                Therefore, states that do not directly receive the value increase can retain low values even without dilution.
+            </li>
+            <li>
+                In this case, junction states needed for subsequent stitches can be misaligned with the states whose values have increased.
+                Such misalignment can prevent the reward signal from propagating to the next trajectory.
+                A larger \(n\) makes the propagation positions sparser and increases the risk of misalignment.
+                Moreover, each subsequent stitch depends on signal propagation through earlier junctions.
+                Therefore, <b>misalignment compounds in longer tasks that require more successive stitches</b>.
+            </li>
+        </ul>
+
+        <h3>Didactic example</h3>
+        <ul>
+            <li>
+                We illustrate the analysis using a \(10 \times 10\) gridworld.
+                The agent moves one cell horizontally or vertically at each step.
+                The dataset consists of three trajectories, and none of them reaches the goal from the initial state.
+                Reaching it therefore requires <b>two stitches</b>.
+                This setup resembles the <span class="text-task">stitch</span> datasets of OGBench.
+            </li>
+            <li>
+                We set \(\gamma = 0.95\), which corresponds to a 20-step effective horizon.
+                To emulate the error in value estimation, we scale each estimate by a factor drawn uniformly from \([0.9, 1.1]\).
+                We use in-sample maximization instead of expectile regression because the tabular setting allows us to compute the maximum directly.
+                Therefore, the example isolates the effect of misalignment without dilution.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/td.webp" aria-label="Single-step TD in the didactic gridworld">
+                <source src="videos/td.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <ul>
+            <li>
+                In this example, single-step TD propagates values across all three trajectories.
+                However, repeated backups can <b>accumulate overestimation</b> from maximization over noisy values and even reverse the estimated value ordering.
+                Therefore, a greedy policy would move away from the goal.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/horizon.webp" aria-label="Single-step TD and 5-step TD in the didactic gridworld">
+                <source src="videos/horizon.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <ul>
+            <li>
+                The 5-step update reduces accumulated error but propagates the stitched value only to every fifth state.
+                Therefore, <b>misalignment prevents the stitched value from reaching the second junction</b>.
+                The failure illustrates that misalignment can arise without dilution.
+            </li>
+            <li>
+                The didactic example raises the following question.
+                <div class="block-statement">Can we benefit from horizon reduction while preserving stitching ability?</div>
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== Method ============================== -->
+    <div class="row">
+        <hr>
+        <h2>Adaptive Value Anchoring</h2>
+        <ul>
+            <li>
+                A natural solution is to end each backup at a junction state and bootstrap from the junction value.
+                We therefore propose <b><span class="text-gradient">Adaptive Value Anchoring (AVA)</span></b>,
+                which adapts backup lengths to anchor backups to junction states.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/solution.webp" aria-label="From fixed horizon reduction to Adaptive Value Anchoring">
+                <source src="videos/solution.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <ul>
+            <li>
+                When junctions are known, a natural solution is to end each backup at a junction within the backup horizon.
+                In the didactic example, <b>AVA completes both stitches with less error than single-step TD</b>.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/ava_vs_nstep.webp" aria-label="5-step TD and AVA in the didactic gridworld">
+                <source src="videos/ava_vs_nstep.mp4" type="video/mp4">
+            </video>
+            <figcaption>Value estimates from 5-step TD and from AVA with known junctions.</figcaption>
+        </figure>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/summary.webp" aria-label="Summary of the didactic example">
+                <source src="videos/summary.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <ul>
+            <li>The remaining challenge is to identify useful junction states in continuous state spaces.</li>
+        </ul>
+
+        <h3>Junction selection</h3>
+        <ul>
+            <li>
+                If we designate all states as junctions, AVA approaches single-step TD because each backup ends upon reaching a junction.
+                Therefore, junctions should be <b>assigned selectively</b>.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/selective.webp" aria-label="Which states should be junctions?">
+                <source src="videos/selective.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <ul>
+            <li>
+                Anchoring at a junction can stitch trajectories that overlap at the junction.
+                Additionally, a junction that enables broader state coverage through stitching can support more tasks because every state is a potential goal in GCRL.
+            </li>
+            <li>
+                Therefore, we assign each state a <span class="text-junction">junction score</span> based on the state coverage of trajectories that would be stitched at that state.
+            </li>
+        </ul>
+
+        <h3>Junction scoring</h3>
+        <ul>
+            <li>
+                The state coverage of overlapping trajectories depends only on the offline dataset and can be precomputed before training.
+                However, a naive search for overlapping trajectories requires comparing all pairs of states in the dataset,
+                and quantifying coverage in continuous state spaces is not straightforward.
+            </li>
+            <li>
+                Therefore, we discretize the feature space for junction scoring into a grid of cells.
+                In this way, we can identify overlapping trajectories by looking up states in the same cell without comparing all pairs of states.
+                Additionally, we can quantify coverage simply by counting distinct cells visited by overlapping trajectories.
+            </li>
+            <li>
+                The junction score of \(s\) counts <b>additional cells covered by downstream segments of trajectories overlapping at \(s\)</b>:
+                <span class="text-equation">
+                    $$\mathrm{score}(s) = \Big|\, \bigcup_{m \in \mathcal{M}(s)} \mathcal{C}(\tau_{>m}) \setminus \mathcal{C}(\tau_s) \Big|,$$
+                </span>
+                where \(\mathcal{M}(s)\) denotes the states in the same cell as \(s\), \(\mathcal{C}(\tau)\) the cells visited by the trajectory \(\tau\),
+                \(\tau_s\) the trajectory containing \(s\), and \(\tau_{>m}\) the downstream segment after a state \(m \in \mathcal{M}(s)\) on the trajectory containing \(m\).
+            </li>
+            <li>
+                We exclude cells already covered by the trajectory containing \(s\) because stitching adds no coverage in those cells.
+                Only downstream segments contribute because stitching provides access to subsequent states along the overlapping trajectories, not to preceding states.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/score.webp" aria-label="Three junction scoring examples">
+                <source src="videos/score.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+                (a) Three additional cells give a junction score of 3. (b) The junction score is 6. (c) No additional coverage gives a junction score of 0.
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                In (b), the overlapping trajectories cover more cells than in (a), so \(s\) receives a higher score.
+            </li>
+            <li>
+                Additionally, <b>high trajectory density does not necessarily imply additional coverage</b>.
+                For example, in (c), the cell containing \(s\) has the highest trajectory density.
+                However, the overlapping trajectories add no coverage beyond \(\tau_s\), so the junction score is zero.
+            </li>
+            <li>
+                We precompute the scores once and designate the <b>top fraction \(\eta\)</b> of dataset states as junctions.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/junctions.webp" aria-label="Junction scores and selected junctions on antmaze-giant-stitch">
+                <source src="videos/junctions.mp4" type="video/mp4">
+            </video>
+            <figcaption>Junction scores and selected junctions on <span class="text-task">antmaze-giant-stitch</span>.</figcaption>
+        </figure>
+        <ul>
+            <li>
+                <b>Feature space for junction scoring.</b>
+                Identifying trajectory overlaps and measuring state coverage require a notion of distance.
+                By default, AVA uses Euclidean distances between selected state coordinates.
+                We select the 2D root position for locomotion tasks and the 3D gripper position for manipulation tasks.
+                Notably, the feature space is used only for junction scoring, and the value and policy networks receive the raw state.
+            </li>
+            <li>
+                To avoid manually choosing state coordinates for junction scoring, we also consider a feature space based on learned temporal distance.
+                We use the latent space learned by HILP to approximate temporal distances for junction scoring.
+                We call this variant <b>AVA w/ HILP</b>.
+            </li>
+        </ul>
+
+        <h3>Value learning</h3>
+        <ul>
+            <li>
+                We compute the <b>adapted horizon</b> \(k\) as follows:
+                <span class="text-equation">
+                    $$k = \min\big(\{\, i \in \{1, \ldots, n\} : s_{t+i} \in \mathcal{J} \,\} \cup \{n\}\big),$$
+                </span>
+                where \(\mathcal{J}\) contains the selected junction states and \(n\) is the maximum horizon length.
+            </li>
+            <li>
+                We then replace the single-step target of action-free IQL with a \(k\)-step target as follows:
+                <span class="text-equation">
+                    $$\mathcal{L}_V(\phi) = \mathbb{E}_{(s_t, g) \sim \mathcal{D}} \Big[ L_2^\tau \Big( \sum_{i=0}^{k-1} \gamma^i r(s_{t+i}, g) + \gamma^k V_{\hat\phi}(s_{t+k}, g) - V_\phi(s_t, g) \Big) \Big],$$
+                </span>
+                where \(V_\phi(s, g)\) is a goal-conditioned value function and \(V_{\hat\phi}\) is the target network.
+            </li>
+            <li>
+                If the goal is reached within the \(n\)-step window, we end the backup at the goal and omit the bootstrap term.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/backup.webp" aria-label="Fixed n-step backup and AVA adaptive backup">
+                <source src="videos/backup.mp4" type="video/mp4">
+            </video>
+            <figcaption>Each backup ends at the first junction within the \(n\)-step window.</figcaption>
+        </figure>
+
+        <h3>Policy extraction</h3>
+        <ul>
+            <li>
+                Because we focus on long-horizon tasks, we follow the hierarchical policy structure of HIQL to reduce the horizon of policy learning.
+                The high-level policy predicts a subgoal, and the low-level policy selects an action given the subgoal.
+                The subgoal horizon is fixed independently of the adapted backup horizon \(k\).
+            </li>
+            <li>
+                As in HIQL, we train the high-level policy with AWR.
+                However, we train the low-level policy with DDPG+BC instead of the AWR used in HIQL.
+                To obtain action gradients, we additionally train a single-step \(Q\) function that bootstraps from the value function learned by AVA.
+            </li>
+            <li>
+                We use a flat DDPG+BC policy for state-based manipulation tasks to prevent policy extraction failures from obscuring improvements in value learning.
+                Notably, policy extraction is matched across methods within each ablation comparison.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== Experiments ============================== -->
+    <div class="row">
+        <hr>
+        <h2>Experiments</h2>
+        <ul>
+            <li>
+                We evaluate the effectiveness of AVA on <b>long-horizon tasks that require stitching</b>.
+                We also examine the contributions of the adaptive horizon and junction score.
+            </li>
+        </ul>
+
+        <h3>Experiment setup</h3>
+        <ul>
+            <li>
+                <b>Tasks and datasets.</b>
+                We evaluate AVA on OGBench.
+                For locomotion, we use <span class="text-task">antmaze-giant</span> and <span class="text-task">humanoidmaze-giant</span>,
+                with maximum episode lengths of 1000 and 4000 steps, respectively.
+                The corresponding <span class="text-task">stitch</span> datasets have trajectory lengths of only 200 and 400 steps, respectively.
+                Therefore, reaching distant goals requires stitching multiple trajectories.
+            </li>
+            <li>
+                For manipulation, we use the <span class="text-task">puzzle</span> environments, where a robot arm presses buttons in an array to reach a goal configuration.
+                Because the configuration space is large (\(2^{20}\) configurations for <span class="text-task">puzzle-4&times;5</span>),
+                reaching a goal can require stitching trajectory segments not observed together.
+            </li>
+            <li>
+                We abbreviate locomotion datasets by the initials of the robot, maze size, and dataset type.
+                For example, <span class="text-task">antmaze-giant-stitch</span> becomes <span class="text-task">AGS</span>,
+                and <span class="text-task">humanoidmaze-giant-navigate</span> becomes <span class="text-task">HGN</span>.
+                Puzzle datasets are abbreviated by size, such as <span class="text-task">P33</span> for <span class="text-task">puzzle-3&times;3</span>.
+            </li>
+            <li>
+                <b>Hyperparameters.</b>
+                AVA uses a maximum horizon length of \(n = 25\) and a top ratio of \(\eta = 0.1\) across all tasks.
+                We set the expectile parameter \(\tau\) to 0.7 for AVA and its variants, following the OGBench default for HIQL.
+                For a fair comparison, we apply common discount factors and goal sampling ratios to the compared methods.
+            </li>
+            <li>
+                <details>
+                    <summary>Show baselines and ablations</summary>
+                    We compare AVA with baselines in the following classes.
+                    <ul>
+                        <li><b>Single-step TD</b>: methods that learn values using single-step TD. We include IQL, HIQL, and LAVL.</li>
+                        <li><b>Fixed-horizon TD</b>: methods that learn values with fixed-horizon backups. We include SHARSA, which uses \(n\)-step returns, and OTA, which ends each option after a fixed number of steps.</li>
+                        <li><b>Adaptive-horizon TD</b>: methods that learn values with adaptive-horizon backups. We include VAST, which selects the backup horizon and subgoal by maximizing learned value estimates.</li>
+                        <li><b>Hybrid TD</b>: methods that combine single-step and multi-step backups. We include CGQ, which regularizes a single-step critic toward a chunked critic, and the quasimetric method MQE.</li>
+                        <li><b>TD-free</b>: methods that learn values without temporal difference updates. We include CRL, QRL, and TRL.</li>
+                    </ul>
+                    We assess the adaptive horizon and junction score using five variants.
+                    <ul>
+                        <li><b>\(n\)-step VA</b> fixes the backup horizon at \(n\).</li>
+                        <li><b>Random VA</b> uniformly samples a bootstrap state within the horizon.</li>
+                        <li><b>Matched VA</b> samples the backup length from the empirical backup-length distribution of AVA on the same dataset. Therefore, Matched VA and AVA have the same backup-length distribution and differ only in the choice of bootstrap states.</li>
+                        <li><b>Density-based AVA</b> uses the number of states per cell as the junction score.</li>
+                        <li><b>Value-based AVA</b> bootstraps from the state with the highest estimated value within the horizon, similar to prior adaptive-horizon methods.</li>
+                    </ul>
+                </details>
+            </li>
+        </ul>
+
+        <h3>Evaluation on OGBench</h3>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/results.webp" aria-label="Average success rate over seven long-horizon OGBench datasets">
+                <source src="videos/results.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <figure class="table-figure">
+            <figcaption>
+                <b>Results on long-horizon OGBench datasets.</b>
+                We report the average and standard deviation of the success rate (%) over 5 seeds.
+                Numbers at or above 95% of the best value in each row are highlighted in bold.
+                All methods use the common discount factors and goal sampling ratios.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="groups"><th rowspan="2" class="l">Task type</th><th rowspan="2" class="l">Dataset</th><th colspan="3">Single-step TD</th><th colspan="2">Fixed-horizon TD</th><th>Adaptive-<br>horizon TD</th><th colspan="2">Hybrid TD</th><th colspan="3">TD-free</th><th>Ablations</th><th colspan="2" class="ours">Ours</th></tr>
+<tr class="names"><th>IQL</th><th>HIQL</th><th>LAVL</th><th>SHARSA</th><th>OTA</th><th>VAST</th><th>CGQ</th><th>MQE</th><th>CRL</th><th>QRL</th><th>TRL</th><th><i>n</i>-step VA</th><th class="ours">AVA w/ HILP</th><th class="ours">AVA</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th rowspan="4" class="l grp">Locomotion</th><th class="l"><abbr class="text-task" title="antmaze-giant-stitch">AGS</abbr></th><td>0.0<span class="sd">±0.0</span></td><td>1.5<span class="sd">±0.9</span></td><td>35.7<span class="sd">±5.5</span></td><td>0.0<span class="sd">±0.0</span></td><td>16.4<span class="sd">±3.4</span></td><td>0.0<span class="sd">±0.0</span></td><td>0.0<span class="sd">±0.0</span></td><td>45.7<span class="sd">±4.5</span></td><td>0.0<span class="sd">±0.0</span></td><td>3.3<span class="sd">±5.8</span></td><td>0.0<span class="sd">±0.0</span></td><td>24.3<span class="sd">±7.5</span></td><td class="ours">40.4<span class="sd">±11.5</span></td><td class="best ours">48.7<span class="sd">±5.8</span></td></tr>
+<tr><th class="l"><abbr class="text-task" title="humanoidmaze-giant-stitch">HGS</abbr></th><td>0.1<span class="sd">±0.2</span></td><td>7.6<span class="sd">±1.8</span></td><td>56.1<span class="sd">±7.5</span></td><td>0.2<span class="sd">±0.2</span></td><td class="best">75.6<span class="sd">±4.4</span></td><td>0.3<span class="sd">±0.2</span></td><td>0.0<span class="sd">±0.0</span></td><td>34.2<span class="sd">±19.8</span></td><td>0.1<span class="sd">±0.2</span></td><td>0.2<span class="sd">±0.2</span></td><td>0.2<span class="sd">±0.1</span></td><td>69.5<span class="sd">±4.6</span></td><td class="best ours">73.4<span class="sd">±3.8</span></td><td class="best ours">75.8<span class="sd">±2.5</span></td></tr>
+<tr><th class="l"><abbr class="text-task" title="antmaze-giant-navigate">AGN</abbr></th><td>0.3<span class="sd">±0.1</span></td><td>64.3<span class="sd">±3.6</span></td><td>75.9<span class="sd">±7.1</span></td><td>17.0<span class="sd">±4.4</span></td><td>58.7<span class="sd">±4.0</span></td><td>0.0<span class="sd">±0.0</span></td><td>0.0<span class="sd">±0.0</span></td><td>17.0<span class="sd">±3.6</span></td><td>17.4<span class="sd">±5.3</span></td><td>13.3<span class="sd">±3.7</span></td><td>5.6<span class="sd">±2.2</span></td><td class="best">88.8<span class="sd">±1.6</span></td><td class="best ours">90.2<span class="sd">±2.0</span></td><td class="best ours">90.3<span class="sd">±1.2</span></td></tr>
+<tr><th class="l"><abbr class="text-task" title="humanoidmaze-giant-navigate">HGN</abbr></th><td>0.5<span class="sd">±0.5</span></td><td>23.9<span class="sd">±16.2</span></td><td>84.1<span class="sd">±2.0</span></td><td>1.4<span class="sd">±0.3</span></td><td>82.0<span class="sd">±1.9</span></td><td>0.1<span class="sd">±0.1</span></td><td>0.0<span class="sd">±0.0</span></td><td>59.8<span class="sd">±2.9</span></td><td>7.5<span class="sd">±1.3</span></td><td>0.8<span class="sd">±0.3</span></td><td>2.5<span class="sd">±1.2</span></td><td>90.1<span class="sd">±2.5</span></td><td class="best ours">95.8<span class="sd">±0.5</span></td><td class="best ours">94.7<span class="sd">±1.1</span></td></tr>
+<tr class="sep"><th rowspan="3" class="l grp">Manipulation</th><th class="l"><abbr class="text-task" title="puzzle-3x3">P33</abbr></th><td class="best">94.6<span class="sd">±2.7</span></td><td>11.7<span class="sd">±2.3</span></td><td>14.1<span class="sd">±1.7</span></td><td>49.5<span class="sd">±2.8</span></td><td>16.5<span class="sd">±1.3</span></td><td>81.0<span class="sd">±3.5</span></td><td>75.2<span class="sd">±42.4</span></td><td>7.9<span class="sd">±1.9</span></td><td>4.1<span class="sd">±1.0</span></td><td>0.7<span class="sd">±0.1</span></td><td>70.0<span class="sd">±6.6</span></td><td>67.5<span class="sd">±5.2</span></td><td class="ours">72.8<span class="sd">±9.1</span></td><td class="ours">74.1<span class="sd">±5.4</span></td></tr>
+<tr><th class="l"><abbr class="text-task" title="puzzle-4x4">P44</abbr></th><td>27.1<span class="sd">±0.9</span></td><td>7.5<span class="sd">±2.6</span></td><td>11.7<span class="sd">±5.3</span></td><td>52.1<span class="sd">±6.6</span></td><td>3.0<span class="sd">±0.9</span></td><td>46.8<span class="sd">±1.8</span></td><td>61.4<span class="sd">±7.7</span></td><td>11.5<span class="sd">±1.8</span></td><td>0.5<span class="sd">±0.2</span></td><td>0.1<span class="sd">±0.1</span></td><td>38.0<span class="sd">±1.2</span></td><td>63.0<span class="sd">±7.7</span></td><td class="ours">68.7<span class="sd">±5.6</span></td><td class="best ours">77.7<span class="sd">±2.8</span></td></tr>
+<tr><th class="l"><abbr class="text-task" title="puzzle-4x5">P45</abbr></th><td>13.4<span class="sd">±1.2</span></td><td>3.2<span class="sd">±0.2</span></td><td>5.8<span class="sd">±1.8</span></td><td class="best">18.5<span class="sd">±1.3</span></td><td>1.9<span class="sd">±0.8</span></td><td>17.3<span class="sd">±0.9</span></td><td>13.0<span class="sd">±1.6</span></td><td>2.2<span class="sd">±0.8</span></td><td>0.8<span class="sd">±0.5</span></td><td>0.2<span class="sd">±0.3</span></td><td>8.9<span class="sd">±1.2</span></td><td>15.4<span class="sd">±1.4</span></td><td class="ours">16.5<span class="sd">±1.0</span></td><td class="best ours">18.5<span class="sd">±0.8</span></td></tr>
+<tr class="sep avg"><th colspan="2" class="l">Average</th><td>19.4</td><td>17.1</td><td>40.5</td><td>19.8</td><td>36.3</td><td>20.8</td><td>21.4</td><td>25.5</td><td>4.3</td><td>2.6</td><td>17.9</td><td>59.8</td><td class="best ours">65.4</td><td class="best ours">68.5</td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>
+                We first compare AVA with \(n\)-step VA.
+                AVA and \(n\)-step VA share the same hyperparameters and policy extraction and differ only in the choice of the bootstrap state.
+                <b>AVA achieves higher mean success than \(n\)-step VA on all seven datasets.</b>
+                On <span class="text-task">AGS</span>, AVA achieves approximately twice the mean success rate of \(n\)-step VA.
+                The gains support the benefit of anchoring backups to junction states.
+            </li>
+            <li>
+                Moreover, AVA w/ HILP achieves higher mean success than \(n\)-step VA on all seven datasets.
+                Therefore, the gains over \(n\)-step VA do not rely solely on manual coordinate selection.
+            </li>
+            <li>
+                Under the common settings, <b>AVA achieves the highest average success rate among the compared methods</b>.
+                On <span class="text-task">P44</span>, AVA achieves the highest mean success rate and exceeds CGQ by 16.3 percentage points.
+                Although MQE and OTA perform similarly to AVA on <span class="text-task">AGS</span> and <span class="text-task">HGS</span>, respectively,
+                AVA performs better than both methods by larger margins after subsampling.
+            </li>
+            <li>
+                However, the comparison with the baselines is limited to the common settings.
+                For example, LAVL with its original settings, which differ from the OGBench defaults, achieves higher mean success than AVA on <span class="text-task">AGS</span>.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/rollouts_antmaze.webp" aria-label="Rollouts of HIQL, n-step VA and AVA on antmaze-giant-stitch">
+                <source src="videos/rollouts_antmaze.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+                Rollouts on <span class="text-task">antmaze-giant-stitch</span> with the same start and goal for the three methods.
+                The percentages are the success rates on this dataset in the table above (5 seeds), and the videos show one training run per method.
+            </figcaption>
+        </figure>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/rollouts_humanoid.webp" aria-label="Rollout of AVA on humanoidmaze-giant-stitch">
+                <source src="videos/rollouts_humanoid.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+                AVA on <span class="text-task">humanoidmaze-giant-stitch</span>,
+                where the maximum episode length is 4000 steps and the trajectory length in the dataset is only 400 steps.
+            </figcaption>
+        </figure>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/puzzle.webp" aria-label="Rollouts of AVA on puzzle-4x4">
+                <source src="videos/puzzle.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+                AVA on <span class="text-task">puzzle-4&times;4</span>, where a robot arm presses buttons in an array to reach a goal configuration.
+            </figcaption>
+        </figure>
+
+        <h3>Evaluation on subsampled OGBench datasets</h3>
+        <ul>
+            <li>
+                We also subsample trajectories from the <span class="text-task">stitch</span> datasets to evaluate stitching at lower data densities.
+                Subsampling can <b>reduce trajectory overlap</b> and thereby make stitching more difficult.
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/subsample.webp" aria-label="Evaluation on subsampled OGBench datasets">
+                <source src="videos/subsample.mp4" type="video/mp4">
+            </video>
+        </figure>
+        <figure class="table-figure">
+            <figcaption>
+                <b>Results on full and subsampled OGBench datasets.</b>
+                Success rates (%) on the full <span class="text-task">stitch</span> datasets and subsets retaining 50% or 25% of the trajectories.
+                The common settings, reporting, and boldface conventions follow the table above.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="groups"><th rowspan="2" class="l">Dataset</th><th rowspan="2" class="l">Fraction</th><th colspan="2">Baselines</th><th colspan="5">Ablations</th><th colspan="2" class="ours">Ours</th></tr>
+<tr class="names"><th>OTA</th><th>MQE</th><th><i>n</i>-step VA</th><th>Value-based AVA</th><th>Random VA</th><th>Matched VA</th><th>Density-based AVA</th><th class="ours">AVA w/ HILP</th><th class="ours">AVA</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="antmaze-giant-stitch">AGS</abbr></th><th class="l">full</th><td>16.4<span class="sd">±3.4</span></td><td>45.7<span class="sd">±4.5</span></td><td>24.3<span class="sd">±7.5</span></td><td>0.1<span class="sd">±0.1</span></td><td>36.7<span class="sd">±8.3</span></td><td>27.5<span class="sd">±7.0</span></td><td>37.8<span class="sd">±6.0</span></td><td class="ours">40.4<span class="sd">±11.5</span></td><td class="best ours">48.7<span class="sd">±5.8</span></td></tr>
+<tr><th class="l">50%</th><td>4.2<span class="sd">±8.7</span></td><td>20.1<span class="sd">±1.5</span></td><td>17.3<span class="sd">±4.6</span></td><td>0.7<span class="sd">±0.6</span></td><td>30.0<span class="sd">±2.7</span></td><td>32.5<span class="sd">±5.6</span></td><td>22.4<span class="sd">±4.6</span></td><td class="ours">28.4<span class="sd">±5.4</span></td><td class="best ours">38.1<span class="sd">±8.5</span></td></tr>
+<tr><th class="l">25%</th><td>0.1<span class="sd">±0.1</span></td><td>6.6<span class="sd">±1.8</span></td><td>6.5<span class="sd">±2.2</span></td><td>0.7<span class="sd">±0.8</span></td><td>9.2<span class="sd">±4.0</span></td><td>10.7<span class="sd">±2.7</span></td><td>7.2<span class="sd">±2.9</span></td><td class="ours">12.4<span class="sd">±5.2</span></td><td class="best ours">14.1<span class="sd">±1.3</span></td></tr>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="humanoidmaze-giant-stitch">HGS</abbr></th><th class="l">full</th><td class="best">75.6<span class="sd">±4.4</span></td><td>34.2<span class="sd">±19.8</span></td><td>69.5<span class="sd">±4.6</span></td><td>0.9<span class="sd">±0.2</span></td><td>68.0<span class="sd">±3.1</span></td><td>69.4<span class="sd">±4.5</span></td><td>63.4<span class="sd">±3.5</span></td><td class="best ours">73.4<span class="sd">±3.8</span></td><td class="best ours">75.8<span class="sd">±2.5</span></td></tr>
+<tr><th class="l">50%</th><td>66.0<span class="sd">±1.1</span></td><td>33.5<span class="sd">±2.2</span></td><td>64.9<span class="sd">±3.1</span></td><td>0.6<span class="sd">±0.3</span></td><td>63.2<span class="sd">±5.1</span></td><td>63.2<span class="sd">±5.2</span></td><td>57.5<span class="sd">±4.4</span></td><td class="ours">66.2<span class="sd">±3.9</span></td><td class="best ours">71.5<span class="sd">±3.1</span></td></tr>
+<tr><th class="l">25%</th><td>27.7<span class="sd">±6.3</span></td><td>24.3<span class="sd">±3.1</span></td><td>41.6<span class="sd">±5.4</span></td><td>1.3<span class="sd">±0.3</span></td><td>42.5<span class="sd">±5.3</span></td><td>38.9<span class="sd">±6.9</span></td><td>40.6<span class="sd">±3.5</span></td><td class="ours">45.2<span class="sd">±3.1</span></td><td class="best ours">48.5<span class="sd">±2.1</span></td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>
+                <b>AVA achieves the highest mean success across all four subsampled settings.</b>
+                MQE and OTA are competitive with AVA on the full datasets but fall behind after subsampling.
+                At 25% data, AVA achieves more than twice the mean success rate of MQE on <span class="text-task">AGS</span>.
+                On <span class="text-task">HGS</span>, AVA achieves approximately 1.8 times the mean success rate of OTA.
+            </li>
+            <li>
+                Additionally, the ordering \(n\)-step VA &lt; Random VA &lt; AVA holds in all three <span class="text-task">AGS</span> settings.
+                Random VA varies backup lengths and can alleviate sparse propagation of value increases.
+                Therefore, varying backup lengths could indirectly alleviate misalignment and explain the improvement over \(n\)-step VA.
+                Nevertheless, AVA explicitly anchors backups to selected junction states and achieves a higher mean success rate than Random VA across all six settings.
+            </li>
+            <li>
+                Moreover, AVA achieves higher mean success than Matched VA in all six settings.
+                Because Matched VA and AVA have the same backup-length distribution, <b>the gains over Matched VA support the benefit of junction selection</b>.
+            </li>
+            <li>
+                AVA also achieves higher mean success than Density-based AVA in all six settings.
+                Finally, Value-based AVA remains below 2% in all six settings, possibly because value maximization favors overestimated states.
+            </li>
+        </ul>
+
+        <h3>Value estimation accuracy</h3>
+        <ul>
+            <li>
+                We examine whether the higher success rates of AVA are accompanied by <b>more accurate value estimates</b>.
+                Because discounting compresses value differences at long temporal distances, we convert value estimates to temporal distances as follows:
+                <span class="text-equation">
+                    $$d(s, g) = \log\big(1 + (1 - \gamma)\, V(s, g)\big) / \log \gamma.$$
+                </span>
+                We measure the relative error \(|d - d^*| / d^*\) against the true temporal distance \(d^*\).
+            </li>
+        </ul>
+        <figure>
+            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/values.webp" aria-label="Temporal distances learned by AVA on antmaze-giant-stitch">
+                <source src="videos/values.mp4" type="video/mp4">
+            </video>
+            <figcaption>Temporal distances learned by AVA on <span class="text-task">antmaze-giant-stitch</span>.</figcaption>
+        </figure>
+        <figure class="table-figure">
+            <figcaption>
+                <b>Value estimation error.</b>
+                Relative temporal-distance error \(|d - d^*| / d^*\). The lowest error in each row is bold.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="names single"><th class="l">Dataset</th><th class="l">Fraction</th><th>IQL</th><th><i>n</i>-step VA</th><th class="ours">AVA</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="antmaze-giant-stitch">AGS</abbr></th><th class="l">full</th><td>0.495<span class="sd">±0.004</span></td><td>0.582<span class="sd">±0.037</span></td><td class="best ours">0.411<span class="sd">±0.022</span></td></tr>
+<tr><th class="l">50%</th><td>0.494<span class="sd">±0.002</span></td><td>0.641<span class="sd">±0.028</span></td><td class="best ours">0.409<span class="sd">±0.013</span></td></tr>
+<tr><th class="l">25%</th><td>0.512<span class="sd">±0.003</span></td><td>0.749<span class="sd">±0.037</span></td><td class="best ours">0.480<span class="sd">±0.018</span></td></tr>
+<tr class="sep"><th rowspan="1" class="l grp"><abbr class="text-task" title="antmaze-giant-navigate">AGN</abbr></th><th class="l">full</th><td>0.535<span class="sd">±0.002</span></td><td class="best">0.173<span class="sd">±0.013</span></td><td class="ours">0.206<span class="sd">±0.004</span></td></tr>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="humanoidmaze-giant-stitch">HGS</abbr></th><th class="l">full</th><td>0.697<span class="sd">±0.001</span></td><td>0.172<span class="sd">±0.008</span></td><td class="best ours">0.160<span class="sd">±0.003</span></td></tr>
+<tr><th class="l">50%</th><td>0.697<span class="sd">±0.002</span></td><td>0.178<span class="sd">±0.006</span></td><td class="best ours">0.166<span class="sd">±0.005</span></td></tr>
+<tr><th class="l">25%</th><td>0.693<span class="sd">±0.002</span></td><td>0.196<span class="sd">±0.010</span></td><td class="best ours">0.171<span class="sd">±0.005</span></td></tr>
+<tr class="sep"><th rowspan="1" class="l grp"><abbr class="text-task" title="humanoidmaze-giant-navigate">HGN</abbr></th><th class="l">full</th><td>0.705<span class="sd">±0.002</span></td><td class="best">0.186<span class="sd">±0.003</span></td><td class="ours">0.212<span class="sd">±0.006</span></td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>
+                <b>AVA attains the lowest mean error in all six <span class="text-task">stitch</span> settings.</b>
+                On <span class="text-task">AGS</span> with 25% data, AVA reduces the error by 35.9% relative to \(n\)-step VA.
+                However, \(n\)-step VA attains lower error on both <span class="text-task">navigate</span> datasets.
+            </li>
+            <li>
+                The error of \(n\)-step VA on <span class="text-task">AGS</span> is more than three times the error on <span class="text-task">AGN</span>.
+                Because stitching is more important on <span class="text-task">AGS</span> than on <span class="text-task">AGN</span>,
+                the larger error on <span class="text-task">AGS</span> may reflect the stitching limitations of \(n\)-step VA.
+            </li>
+            <li>
+                IQL has the highest error on <span class="text-task">AGN</span> and all <span class="text-task">humanoidmaze</span> datasets.
+                The high error might be due to bias accumulation over long horizons in single-step TD learning.
+            </li>
+        </ul>
+
+        <h3>Horizon and top ratio sweeps</h3>
+        <figure>
+            <img src="img/fig4_sweeps.png" width="2655" height="611" loading="lazy" decoding="async"
+                 alt="Four panels of learning curves and histograms on antmaze-giant-stitch: sweep of n for n-step VA, sweep of n for AVA, sweep of the top ratio for AVA, and distributions of the adapted horizon k.">
+            <figcaption>
+                <b>Horizon and top ratio sweeps on <span class="text-task">AGS</span>.</b>
+                Asterisks mark the main experimental settings.
+                (a) Sweep of \(n\) for \(n\)-step VA. (b) Sweep of \(n\) for AVA. (c) Sweep of the top ratio \(\eta\) for AVA.
+                (d) Distributions of the adapted horizon \(k\) at \(\eta = 0.1\) and \(0.3\), with \(16 \le k &lt; 25\) omitted for visual clarity.
+                Separate bars show full-length backup fractions (\(k = n\)).
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                <b>Horizon sweeps.</b>
+                We examine whether the gains of AVA on <span class="text-task">AGS</span> result solely from the incidental decrease in average backup length.
+                We compare AVA with \(n\)-step VA across different fixed backup horizons.
+                AVA achieves higher mean success than \(n\)-step VA at every tested horizon.
+                Therefore, the horizon sweep suggests that the gains of AVA do not result solely from shorter average backup lengths.
+            </li>
+            <li>
+                We also vary the maximum horizon of AVA.
+                Reducing \(n\) to 10 lowers success, consistent with less horizon reduction.
+                Increasing \(n\) from 25 to 50 or 100 also reduces the success rate of AVA.
+                However, the relative decrease is smaller for AVA than for \(n\)-step VA.
+            </li>
+            <li>
+                <b>Top ratio \(\eta\).</b>
+                The top ratio \(\eta\) controls the trade-off between junction anchoring and the degree of horizon reduction.
+                On <span class="text-task">AGS</span>, mean success peaks at \(\eta = 0.3\) among the tested ratios.
+                However, designating too many states as junctions with an excessively large \(\eta\) shortens backups and can increase bias accumulation.
+                For example, at \(\eta = 0.9\), AVA approaches single-step TD and success declines substantially.
+                On the other hand, at \(\eta = 0.01\) and \(0.03\), backups are less likely to reach selected junctions, and mean success approaches the level of \(n\)-step VA.
+            </li>
+            <li>
+                <b>Expectile and top ratio.</b>
+                The table below examines the interaction between \(\tau\) and \(\eta\).
+                In both datasets, higher \(\tau\) tends to favor lower \(\eta\).
+                On <span class="text-task">AGS</span>, increasing \(\tau\) from 0.7 to 0.9 raises the mean success of \(n\)-step VA from 24.3% to 54.8%.
+                The improvement may reflect less dilution (Lemma 1).
+                However, increasing \(\tau\) reduces mean success across all configurations on <span class="text-task">HGS</span>.
+            </li>
+            <li>
+                Nevertheless, at each tested \(\tau\), the best AVA configuration achieves higher mean success than \(n\)-step VA on both datasets.
+                Moreover, when each method uses the best tested configuration, AVA achieves higher mean success than \(n\)-step VA
+                by 7.1 percentage points on <span class="text-task">AGS</span> (61.9% versus 54.8%)
+                and by 12.5 percentage points on <span class="text-task">HGS</span> (82.0% versus 69.5%).
+            </li>
+        </ul>
+        <figure class="table-figure">
+            <figcaption>
+                <b>Success rates for different \(\tau\) and \(\eta\) values.</b>
+                The reporting and boldface conventions follow the tables above.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="groups"><th rowspan="2" class="l">Dataset</th><th rowspan="2" class="l">\(\tau\)</th><th><i>n</i>-step VA</th><th colspan="4" class="ours">AVA</th></tr>
+<tr class="names"><th>\(\eta \to 0\)</th><th class="ours">\(\eta = 0.01\)</th><th class="ours">\(\eta = 0.03\)</th><th class="ours">\(\eta = 0.1\)</th><th class="ours">\(\eta = 0.3\)</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="antmaze-giant-stitch">AGS</abbr></th><th class="l">0.7</th><td>24.3<span class="sd">±7.5</span></td><td class="ours">24.3<span class="sd">±7.0</span></td><td class="ours">29.7<span class="sd">±8.0</span></td><td class="ours">48.7<span class="sd">±5.8</span></td><td class="best ours">61.9<span class="sd">±3.0</span></td></tr>
+<tr><th class="l">0.9</th><td class="best">54.8<span class="sd">±6.5</span></td><td class="best ours">53.7<span class="sd">±6.5</span></td><td class="best ours">55.9<span class="sd">±11.9</span></td><td class="best ours">54.9<span class="sd">±10.9</span></td><td class="ours">27.5<span class="sd">±9.0</span></td></tr>
+<tr><th class="l">0.95</th><td>50.7<span class="sd">±11.1</span></td><td class="best ours">52.5<span class="sd">±11.4</span></td><td class="best ours">55.0<span class="sd">±9.5</span></td><td class="ours">27.0<span class="sd">±12.3</span></td><td class="ours">0.0<span class="sd">±0.0</span></td></tr>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="humanoidmaze-giant-stitch">HGS</abbr></th><th class="l">0.7</th><td>69.5<span class="sd">±4.6</span></td><td class="ours">69.9<span class="sd">±2.3</span></td><td class="ours">74.7<span class="sd">±4.5</span></td><td class="ours">75.8<span class="sd">±2.5</span></td><td class="best ours">82.0<span class="sd">±3.3</span></td></tr>
+<tr><th class="l">0.9</th><td>60.4<span class="sd">±4.1</span></td><td class="best ours">66.6<span class="sd">±3.3</span></td><td class="best ours">67.4<span class="sd">±6.4</span></td><td class="ours">63.3<span class="sd">±6.4</span></td><td class="ours">4.6<span class="sd">±2.4</span></td></tr>
+<tr><th class="l">0.95</th><td>35.9<span class="sd">±6.5</span></td><td class="ours">34.4<span class="sd">±5.8</span></td><td class="best ours">43.7<span class="sd">±5.1</span></td><td class="ours">24.2<span class="sd">±8.4</span></td><td class="ours">0.1<span class="sd">±0.1</span></td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+
+        <h3>Evaluation on LIBERO</h3>
+        <ul>
+            <li>
+                We also evaluate AVA on <span class="text-task">KITCHEN-SCENE1</span> and <span class="text-task">KITCHEN-SCENE3</span> from LIBERO-90
+                to examine whether AVA remains effective when near-optimal trajectories are available.
+                The dataset for each scene includes trajectories for different tasks with the same set of objects.
+            </li>
+        </ul>
+        <figure class="table-figure">
+            <figcaption>
+                <b>Success rates (%) on LIBERO datasets.</b>
+                The reporting and boldface conventions follow the tables above.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="names single"><th class="l">Dataset</th><th>BC</th><th>IQL</th><th><i>n</i>-step VA</th><th class="ours">AVA</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th class="l"><span class="text-task">KITCHEN-SCENE1</span></th><td>10.9<span class="sd">±2.8</span></td><td>11.3<span class="sd">±2.3</span></td><td>14.9<span class="sd">±3.8</span></td><td class="best ours">18.8<span class="sd">±5.4</span></td></tr>
+<tr><th class="l"><span class="text-task">KITCHEN-SCENE3</span></th><td>23.9<span class="sd">±2.7</span></td><td>16.8<span class="sd">±5.4</span></td><td>23.9<span class="sd">±4.2</span></td><td class="best ours">29.6<span class="sd">±5.0</span></td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>
+                AVA achieves the highest mean success rate among the evaluated methods, including BC and \(n\)-step VA.
+                The results suggest that <b>AVA remains beneficial when near-optimal trajectories are available</b>.
+            </li>
+            <li>
+                Notably, in the LIBERO experiments, AVA and IQL both use flat DDPG+BC for policy extraction with identical hyperparameters.
+                Therefore, the gain over IQL supports the benefit of adaptive horizon reduction in value learning.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== Conclusion ============================== -->
+    <div class="row">
+        <hr>
+        <h2>Conclusion and limitations</h2>
+        <ul>
+            <li>
+                We showed that <b>horizon reduction can hinder stitching</b> in offline GCRL.
+                AVA <b>anchors TD backups at junction states</b> to preserve stitching under horizon reduction.
+                We scored each state based on additional downstream coverage to identify useful junctions.
+            </li>
+            <li>
+                Compared with the fixed-horizon counterpart, AVA achieves lower value estimation error on the <span class="text-task">stitch</span> datasets
+                and higher mean success on all seven OGBench datasets.
+                Under common settings, AVA also achieves the highest average success rate among the compared methods.
+            </li>
+            <li>
+                However, AVA achieves lower mean success than IQL, VAST, and CGQ on <span class="text-task">P33</span>,
+                and success remains low on <span class="text-task">P45</span>.
+                Action chunking can improve manipulation performance but may limit reactivity.
+                Future work could combine AVA with action chunking to improve manipulation performance while preserving reactivity.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== BibTeX ============================== -->
+    <div class="row" id="bibtex">
+        <hr>
+        <h2>BibTeX</h2>
+        <div class="bibtex">
+            <button type="button" id="copy-bibtex">Copy</button>
+<pre id="bibtex-text">@inproceedings{lim2027adaptive,
+  title     = {Adaptive Value Anchoring for Long-Horizon Stitching in Offline Reinforcement Learning},
+  author    = {Lim, Seonghyeon and Lee, Kimin and Myung, Hyun},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</pre>
+        </div>
+    </div>
+
+    <div class="row">
+        <hr>
+        <p class="footer">
+            The design of this page follows the project pages of <a href="https://seohong.me/" target="_blank" rel="noopener">Seohong Park</a>,
+            whose template was borrowed from <a href="http://mgharbi.com/" target="_blank" rel="noopener">Micha&euml;l Gharbi</a>
+            and <a href="https://jonbarron.info/" target="_blank" rel="noopener">Jon Barron</a>.
+        </p>
+    </div>
+
+</main>
+<script src="js/app.js?v=20261223"></script>
+</body>
+
+</html>

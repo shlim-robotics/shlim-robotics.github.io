@@ -24,6 +24,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 - `assets/publications/`: 논문별 썸네일 이미지
 - `assets/videos/`: 페이지 하단 Videos 섹션의 MP4 영상 5개 (MAPO, OpenHEART, Offline RL locomotion·manipulation, legged manipulation (ongoing))
 - `publication-images.json`: 이미지 설명, 캡션 및 출처 링크
+- `ava/`: Adaptive Value Anchoring (ICLR 2027) 프로젝트 페이지. <https://shlim-robotics.github.io/ava/>로 배포됩니다. 원본은 `../iclr2027project`이므로 이 폴더를 직접 고치지 말고, 원본을 수정한 뒤 `../iclr2027project/deploy.sh`를 실행하세요 (복사, 커밋, push까지 수행).
 
 Publications는 기본으로 All 목록(논문 10편)을 보여주고, Selected를 누르면 Adaptive Value Anchoring, MAPO, OpenHEART 3편만 표시합니다. 논문 항목의 `<article>`에 `data-selected="true"`를 넣으면 Selected 목록에 포함되며, 편수가 바뀌면 All 버튼의 숫자도 함께 수정하세요. JavaScript를 끄거나 인쇄할 때는 모든 논문이 표시됩니다.
 

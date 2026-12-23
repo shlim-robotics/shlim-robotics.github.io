@@ -14,6 +14,11 @@ for name in ("styles.css", "script.js", ".nojekyll"):
     shutil.copy2(ROOT / name, OUT / name)
 shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
 
+# Project pages are self-contained static folders, published as they are at /<name>/.
+for name in ("ava",):
+    shutil.rmtree(OUT / name, ignore_errors=True)
+    shutil.copytree(ROOT / name, OUT / name)
+
 # Images are optional. A row only gains an image column when a file exists.
 image_metadata = json.loads((ROOT / "publication-images.json").read_text())
 image_count = 0
