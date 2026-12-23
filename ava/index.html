@@ -19,7 +19,7 @@
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/app.css?v=20261223">
+    <link rel="stylesheet" href="css/app.css?v=20261223b">
 
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
@@ -61,7 +61,7 @@
     <!-- ============================== Overview video ============================== -->
     <div class="row" id="video">
         <figure>
-            <video controls playsinline preload="metadata" poster="img/posters/overview.webp" aria-label="Overview video of Adaptive Value Anchoring">
+            <video class="framed" width="1920" height="1080" controls playsinline preload="metadata" poster="img/posters/overview.webp" aria-label="Overview video of Adaptive Value Anchoring">
                 <source src="videos/overview.mp4" type="video/mp4">
             </video>
             <figcaption>Overview video (5 min, no audio).</figcaption>
@@ -79,8 +79,9 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/stitching.webp" aria-label="Trajectory stitching on antmaze-giant-stitch">
-                <source src="videos/stitching.mp4" type="video/mp4">
+            <video class="clip w-50" width="1114" height="862" muted loop playsinline controls preload="none" poster="img/posters/clip_stitching.webp"
+                   aria-label="Dataset trajectories on antmaze-giant-stitch, and a route from the start to the goal stitched from several of them">
+                <source src="videos/clips/stitching.mp4" type="video/mp4">
             </video>
             <figcaption>
                 On <span class="text-task">antmaze-giant-stitch</span>, the maximum episode length is 1000 steps,
@@ -145,8 +146,8 @@
                 In this way, fixed-horizon reduction can hinder stitching.
             </li>
         </ul>
-        <figure class="w-70">
-            <img src="img/fig1_teaser.png" width="1902" height="677"
+        <figure>
+            <img class="w-70" src="img/fig1_teaser.png" width="1902" height="677"
                  alt="Two diagrams. (a) Under fixed horizon reduction, backups skip the junction state: the value increase is diluted and misaligned with the next trajectory. (b) Adaptive Value Anchoring ends backups at the junction state, so the value propagates to the next trajectory.">
             <figcaption>
                 (a) Fixed-horizon reduction can hinder stitching by skipping junction states.
@@ -212,9 +213,9 @@
         <h3>Didactic example</h3>
         <ul>
             <li>
-                We illustrate the analysis using a \(10 \times 10\) gridworld.
+                We illustrate the analysis using the \(10 \times 10\) gridworld in (a) below.
                 The agent moves one cell horizontally or vertically at each step.
-                The dataset consists of three trajectories, and none of them reaches the goal from the initial state.
+                The dataset consists of three trajectories, and none of them reaches the goal (yellow circle) from the initial state (blue square).
                 Reaching it therefore requires <b>two stitches</b>.
                 This setup resembles the <span class="text-task">stitch</span> datasets of OGBench.
             </li>
@@ -226,25 +227,23 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/td.webp" aria-label="Single-step TD in the didactic gridworld">
-                <source src="videos/td.mp4" type="video/mp4">
-            </video>
+            <img src="img/fig2_didactic.png" width="2728" height="648" loading="lazy" decoding="async"
+                 alt="Four gridworld panels. (a) Three dataset trajectories that meet at two cells. (b) Single-step TD: values reach the start, but the values near the start exceed the values near the goal. (c) 5-step TD: values stop before the second junction. (d) AVA: values reach the start and decrease with the distance from the goal.">
+            <figcaption>
+                <b>Didactic example.</b>
+                (a) Three dataset trajectories require two stitches to reach the goal.
+                Value estimates from (b) single-step TD, (c) 5-step TD, and (d) AVA with known junctions (green triangles).
+                For visual clarity, the didactic example uses rewards of +1 at the goal and 0 otherwise.
+            </figcaption>
         </figure>
         <ul>
             <li>
-                In this example, single-step TD propagates values across all three trajectories.
+                In this example, single-step TD propagates values across all three trajectories (b).
                 However, repeated backups can <b>accumulate overestimation</b> from maximization over noisy values and even reverse the estimated value ordering.
                 Therefore, a greedy policy would move away from the goal.
             </li>
-        </ul>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/horizon.webp" aria-label="Single-step TD and 5-step TD in the didactic gridworld">
-                <source src="videos/horizon.mp4" type="video/mp4">
-            </video>
-        </figure>
-        <ul>
             <li>
-                The 5-step update reduces accumulated error but propagates the stitched value only to every fifth state.
+                The 5-step update reduces accumulated error but propagates the stitched value only to every fifth state (c).
                 Therefore, <b>misalignment prevents the stitched value from reaching the second junction</b>.
                 The failure illustrates that misalignment can arise without dilution.
             </li>
@@ -261,35 +260,14 @@
         <h2>Adaptive Value Anchoring</h2>
         <ul>
             <li>
-                A natural solution is to end each backup at a junction state and bootstrap from the junction value.
-                We therefore propose <b><span class="text-gradient">Adaptive Value Anchoring (AVA)</span></b>,
+                When junctions are known, a natural solution is to end each backup at a junction within the backup horizon.
+                Therefore, we propose <b><span class="text-key">Adaptive Value Anchoring (AVA)</span></b>,
                 which adapts backup lengths to anchor backups to junction states.
             </li>
-        </ul>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/solution.webp" aria-label="From fixed horizon reduction to Adaptive Value Anchoring">
-                <source src="videos/solution.mp4" type="video/mp4">
-            </video>
-        </figure>
-        <ul>
             <li>
-                When junctions are known, a natural solution is to end each backup at a junction within the backup horizon.
-                In the didactic example, <b>AVA completes both stitches with less error than single-step TD</b>.
+                In the didactic example above (d), <b>AVA completes both stitches with less error than single-step TD</b>.
+                The remaining challenge is to identify useful junction states in continuous state spaces.
             </li>
-        </ul>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/ava_vs_nstep.webp" aria-label="5-step TD and AVA in the didactic gridworld">
-                <source src="videos/ava_vs_nstep.mp4" type="video/mp4">
-            </video>
-            <figcaption>Value estimates from 5-step TD and from AVA with known junctions.</figcaption>
-        </figure>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/summary.webp" aria-label="Summary of the didactic example">
-                <source src="videos/summary.mp4" type="video/mp4">
-            </video>
-        </figure>
-        <ul>
-            <li>The remaining challenge is to identify useful junction states in continuous state spaces.</li>
         </ul>
 
         <h3>Junction selection</h3>
@@ -298,13 +276,6 @@
                 If we designate all states as junctions, AVA approaches single-step TD because each backup ends upon reaching a junction.
                 Therefore, junctions should be <b>assigned selectively</b>.
             </li>
-        </ul>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/selective.webp" aria-label="Which states should be junctions?">
-                <source src="videos/selective.mp4" type="video/mp4">
-            </video>
-        </figure>
-        <ul>
             <li>
                 Anchoring at a junction can stitch trajectories that overlap at the junction.
                 Additionally, a junction that enables broader state coverage through stitching can support more tasks because every state is a potential goal in GCRL.
@@ -340,14 +311,19 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/score.webp" aria-label="Three junction scoring examples">
-                <source src="videos/score.mp4" type="video/mp4">
-            </video>
+            <img class="w-60" src="img/fig3_scoring.png" width="1286" height="496" loading="lazy" decoding="async"
+                 alt="Three junction scoring examples on a grid of cells. (a) Trajectories overlapping at the scored state s cover three additional cells. (b) They cover six additional cells. (c) Three trajectories run alongside the trajectory containing s and cover no additional cell.">
             <figcaption>
                 (a) Three additional cells give a junction score of 3. (b) The junction score is 6. (c) No additional coverage gives a junction score of 0.
             </figcaption>
         </figure>
         <ul>
+            <li>
+                The figure above illustrates three junction scoring examples.
+                The orange rounded square marks the state \(s\) being scored, the orange arrow represents \(\tau_s\),
+                and the remaining arrows represent trajectories overlapping at \(s\).
+                Cells contributing to the junction score are highlighted in yellow and numbered.
+            </li>
             <li>
                 In (b), the overlapping trajectories cover more cells than in (a), so \(s\) receives a higher score.
             </li>
@@ -356,15 +332,23 @@
                 For example, in (c), the cell containing \(s\) has the highest trajectory density.
                 However, the overlapping trajectories add no coverage beyond \(\tau_s\), so the junction score is zero.
             </li>
+        </ul>
+        <figure>
+            <img class="w-85" src="img/vid_junction_scores.webp" width="1740" height="810" loading="lazy" decoding="async"
+                 alt="Two zoom-in views of the antmaze-giant-stitch dataset at the same scale. Left, high junction score: the trajectories overlapping at the scored state continue into different corridors of the maze. Right, low junction score: many trajectories overlap at the scored state but end close to it.">
+            <figcaption>
+                Junction scores of two states on <span class="text-task">antmaze-giant-stitch</span>, shown at the same scale.
+            </figcaption>
+        </figure>
+        <ul>
             <li>
                 We precompute the scores once and designate the <b>top fraction \(\eta\)</b> of dataset states as junctions.
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/junctions.webp" aria-label="Junction scores and selected junctions on antmaze-giant-stitch">
-                <source src="videos/junctions.mp4" type="video/mp4">
-            </video>
-            <figcaption>Junction scores and selected junctions on <span class="text-task">antmaze-giant-stitch</span>.</figcaption>
+            <img class="w-50" src="img/vid_selected_junctions.webp" width="1114" height="818" loading="lazy" decoding="async"
+                 alt="Top-down view of the giant maze with the selected junction states drawn as dots, spread along the corridors of the maze.">
+            <figcaption>Selected junction states on <span class="text-task">antmaze-giant-stitch</span> (a random subset is drawn).</figcaption>
         </figure>
         <ul>
             <li>
@@ -402,10 +386,14 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/backup.webp" aria-label="Fixed n-step backup and AVA adaptive backup">
-                <source src="videos/backup.mp4" type="video/mp4">
+            <video class="clip w-85" width="1770" height="676" muted loop playsinline controls preload="none" poster="img/posters/clip_backup.webp"
+                   aria-label="Backups along one dataset trajectory. With the fixed n-step backup, the value increase reaches only every n-th state and skips the junction to the next trajectory. With the AVA adaptive backup, each backup ends at a junction and every state before it receives the value increase.">
+                <source src="videos/clips/backup.mp4" type="video/mp4">
             </video>
-            <figcaption>Each backup ends at the first junction within the \(n\)-step window.</figcaption>
+            <figcaption>
+                With a fixed \(n\)-step backup, the junction value increase propagates only to every \(n\)-th state.
+                With the adapted horizon, each backup ends at the first junction within the \(n\)-step window.
+            </figcaption>
         </figure>
 
         <h3>Policy extraction</h3>
@@ -459,6 +447,17 @@
                 and <span class="text-task">humanoidmaze-giant-navigate</span> becomes <span class="text-task">HGN</span>.
                 Puzzle datasets are abbreviated by size, such as <span class="text-task">P33</span> for <span class="text-task">puzzle-3&times;3</span>.
             </li>
+        </ul>
+        <figure>
+            <img src="img/fig5_envs.webp" width="2241" height="471" loading="lazy" decoding="async"
+                 alt="Five renders of the environments: an ant and a humanoid robot, the giant maze seen from above, a robot arm over a 4 by 5 array of buttons, and two kitchen scenes with a robot arm.">
+            <figcaption>
+                <b>Example environments from OGBench and LIBERO.</b>
+                (a) Ant and humanoid agents. (b) The giant maze in OGBench. (c) The <span class="text-task">P45</span> environment in OGBench.
+                (d) <span class="text-task">KITCHEN-SCENE1</span>, (e) <span class="text-task">KITCHEN-SCENE3</span> from LIBERO-90.
+            </figcaption>
+        </figure>
+        <ul>
             <li>
                 <b>Hyperparameters.</b>
                 AVA uses a maximum horizon length of \(n = 25\) and a top ratio of \(\eta = 0.1\) across all tasks.
@@ -489,11 +488,6 @@
         </ul>
 
         <h3>Evaluation on OGBench</h3>
-        <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/results.webp" aria-label="Average success rate over seven long-horizon OGBench datasets">
-                <source src="videos/results.mp4" type="video/mp4">
-            </video>
-        </figure>
         <figure class="table-figure">
             <figcaption>
                 <b>Results on long-horizon OGBench datasets.</b>
@@ -544,8 +538,9 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/rollouts_antmaze.webp" aria-label="Rollouts of HIQL, n-step VA and AVA on antmaze-giant-stitch">
-                <source src="videos/rollouts_antmaze.mp4" type="video/mp4">
+            <video class="clip" width="1856" height="950" muted loop playsinline controls preload="none" poster="img/posters/clip_rollouts_antmaze.webp"
+                   aria-label="Rollouts of HIQL, n-step VA and AVA on antmaze-giant-stitch for two tasks, each with a top-down view of the maze and a zoom-in view of the ant. In both tasks, only AVA reaches the goal.">
+                <source src="videos/clips/rollouts_antmaze.mp4" type="video/mp4">
             </video>
             <figcaption>
                 Rollouts on <span class="text-task">antmaze-giant-stitch</span> with the same start and goal for the three methods.
@@ -553,17 +548,19 @@
             </figcaption>
         </figure>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/rollouts_humanoid.webp" aria-label="Rollout of AVA on humanoidmaze-giant-stitch">
-                <source src="videos/rollouts_humanoid.mp4" type="video/mp4">
+            <video class="clip w-85" width="1856" height="734" muted loop playsinline controls preload="none" poster="img/posters/clip_rollouts_humanoid.webp"
+                   aria-label="Rollout of AVA on humanoidmaze-giant-stitch, with a top-down view of the maze and a zoom-in view of the humanoid. The humanoid reaches the goal in 2,375 steps.">
+                <source src="videos/clips/rollouts_humanoid.mp4" type="video/mp4">
             </video>
             <figcaption>
-                AVA on <span class="text-task">humanoidmaze-giant-stitch</span>,
+                AVA on <span class="text-task">humanoidmaze-giant-stitch</span> (6&times; speed),
                 where the maximum episode length is 4000 steps and the trajectory length in the dataset is only 400 steps.
             </figcaption>
         </figure>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/puzzle.webp" aria-label="Rollouts of AVA on puzzle-4x4">
-                <source src="videos/puzzle.mp4" type="video/mp4">
+            <video class="clip" width="1856" height="506" muted loop playsinline controls preload="none" poster="img/posters/clip_puzzle.webp"
+                   aria-label="Rollouts of AVA on three puzzle-4x4 tasks. In each, the robot arm presses buttons until the array matches the goal configuration shown in the inset.">
+                <source src="videos/clips/puzzle.mp4" type="video/mp4">
             </video>
             <figcaption>
                 AVA on <span class="text-task">puzzle-4&times;4</span>, where a robot arm presses buttons in an array to reach a goal configuration.
@@ -578,9 +575,12 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/subsample.webp" aria-label="Evaluation on subsampled OGBench datasets">
-                <source src="videos/subsample.mp4" type="video/mp4">
-            </video>
+            <img class="w-70" src="img/vid_subsample.webp" width="1276" height="380" loading="lazy" decoding="async"
+                 alt="The same region of the maze drawn three times with the dataset trajectories that pass through it, for 100%, 50% and 25% of the trajectories. The fewer trajectories are kept, the sparser the bundle becomes.">
+            <figcaption>
+                Dataset trajectories passing through one region of <span class="text-task">antmaze-giant-stitch</span>
+                when 100%, 50%, and 25% of the trajectories are retained.
+            </figcaption>
         </figure>
         <figure class="table-figure">
             <figcaption>
@@ -640,12 +640,11 @@
             </li>
         </ul>
         <figure>
-            <video class="clip" muted loop playsinline controls preload="none" poster="img/posters/values.webp" aria-label="Temporal distances learned by AVA on antmaze-giant-stitch">
-                <source src="videos/values.mp4" type="video/mp4">
-            </video>
-            <figcaption>Temporal distances learned by AVA on <span class="text-task">antmaze-giant-stitch</span>.</figcaption>
+            <img class="w-85" src="img/vid_distances.webp" width="1856" height="584" loading="lazy" decoding="async"
+                 alt="Three top-down maps of the giant maze, one per goal, coloured by the temporal distance to the goal estimated by AVA. In each map the colour changes gradually from near to far along the corridors away from the goal.">
+            <figcaption>Temporal distances to three goals estimated by AVA on <span class="text-task">antmaze-giant-stitch</span>.</figcaption>
         </figure>
-        <figure class="table-figure">
+        <figure class="table-figure narrow">
             <figcaption>
                 <b>Value estimation error.</b>
                 Relative temporal-distance error \(|d - d^*| / d^*\). The lowest error in each row is bold.
@@ -734,7 +733,7 @@
                 and by 12.5 percentage points on <span class="text-task">HGS</span> (82.0% versus 69.5%).
             </li>
         </ul>
-        <figure class="table-figure">
+        <figure class="table-figure narrow">
             <figcaption>
                 <b>Success rates for different \(\tau\) and \(\eta\) values.</b>
                 The reporting and boldface conventions follow the tables above.
@@ -765,7 +764,7 @@
                 The dataset for each scene includes trajectories for different tasks with the same set of objects.
             </li>
         </ul>
-        <figure class="table-figure">
+        <figure class="table-figure narrow">
             <figcaption>
                 <b>Success rates (%) on LIBERO datasets.</b>
                 The reporting and boldface conventions follow the tables above.
@@ -790,6 +789,217 @@
             <li>
                 Notably, in the LIBERO experiments, AVA and IQL both use flat DDPG+BC for policy extraction with identical hyperparameters.
                 Therefore, the gain over IQL supports the benefit of adaptive horizon reduction in value learning.
+            </li>
+        </ul>
+    </div>
+
+    <!-- ============================== Additional results ============================== -->
+    <div class="row">
+        <hr>
+        <h2>Additional results</h2>
+
+        <h3>Top ratio sweeps across datasets</h3>
+        <ul>
+            <li>
+                We examine the sensitivity of AVA to the top ratio by evaluating \(\eta \in \{0.01, 0.03, 0.1, 0.3\}\) across all seven datasets.
+                AVA achieves higher mean success than \(n\)-step VA on all seven datasets at \(\eta = 0.1\) and on six datasets at \(\eta = 0.3\).
+            </li>
+            <li>
+                Increasing \(\eta\) from 0.1 to 0.3 improves mean success on five datasets and raises average success from 68.5% to 71.1%.
+                However, mean success decreases from 77.7% to 65.3% on <span class="text-task">P44</span> and from 94.7% to 88.9% on <span class="text-task">HGN</span>.
+            </li>
+        </ul>
+        <figure class="table-figure narrow">
+            <figcaption>
+                <b>Per-task sweep of the top ratio \(\eta\).</b>
+                Success rates (%) averaged over 5 seeds, with the standard deviation across seeds.
+                The asterisk marks the default value used in the main results.
+                The reporting and boldface conventions follow the tables above.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="groups"><th rowspan="2" class="l">Dataset</th><th rowspan="2"><i>n</i>-step VA</th><th colspan="4" class="ours">AVA with top ratio \(\eta\)</th></tr>
+<tr class="names"><th class="ours">0.01</th><th class="ours">0.03</th><th class="ours">0.1*</th><th class="ours">0.3</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th class="l"><span class="text-task">antmaze-giant-stitch</span></th><td>24.3<span class="sd">±7.5</span></td><td class="ours">24.3<span class="sd">±7.0</span></td><td class="ours">29.7<span class="sd">±8.0</span></td><td class="ours">48.7<span class="sd">±5.8</span></td><td class="best ours">61.9<span class="sd">±3.0</span></td></tr>
+<tr><th class="l"><span class="text-task">humanoidmaze-giant-stitch</span></th><td>69.5<span class="sd">±4.6</span></td><td class="ours">69.9<span class="sd">±2.3</span></td><td class="ours">74.7<span class="sd">±4.5</span></td><td class="ours">75.8<span class="sd">±2.5</span></td><td class="best ours">82.0<span class="sd">±3.3</span></td></tr>
+<tr><th class="l"><span class="text-task">antmaze-giant-navigate</span></th><td class="best">88.8<span class="sd">±1.6</span></td><td class="best ours">88.3<span class="sd">±2.1</span></td><td class="best ours">92.0<span class="sd">±1.4</span></td><td class="best ours">90.3<span class="sd">±1.2</span></td><td class="best ours">90.8<span class="sd">±0.9</span></td></tr>
+<tr><th class="l"><span class="text-task">humanoidmaze-giant-navigate</span></th><td class="best">90.1<span class="sd">±2.5</span></td><td class="best ours">90.8<span class="sd">±1.9</span></td><td class="best ours">92.7<span class="sd">±0.7</span></td><td class="best ours">94.7<span class="sd">±1.1</span></td><td class="ours">88.9<span class="sd">±12.2</span></td></tr>
+<tr class="sep"><th class="l"><span class="text-task">puzzle-3&times;3</span></th><td>67.5<span class="sd">±5.2</span></td><td class="ours">62.1<span class="sd">±8.6</span></td><td class="ours">63.9<span class="sd">±7.5</span></td><td class="ours">74.1<span class="sd">±5.4</span></td><td class="best ours">89.7<span class="sd">±3.0</span></td></tr>
+<tr><th class="l"><span class="text-task">puzzle-4&times;4</span></th><td>63.0<span class="sd">±7.7</span></td><td class="ours">68.6<span class="sd">±4.8</span></td><td class="ours">72.8<span class="sd">±2.6</span></td><td class="best ours">77.7<span class="sd">±2.8</span></td><td class="ours">65.3<span class="sd">±6.8</span></td></tr>
+<tr><th class="l"><span class="text-task">puzzle-4&times;5</span></th><td>15.4<span class="sd">±1.4</span></td><td class="ours">15.6<span class="sd">±1.4</span></td><td class="ours">17.9<span class="sd">±1.1</span></td><td class="best ours">18.5<span class="sd">±0.8</span></td><td class="best ours">19.3<span class="sd">±0.4</span></td></tr>
+<tr class="sep avg"><th class="l">Average</th><td>59.8</td><td class="ours">60.0</td><td class="ours">63.4</td><td class="best ours">68.5</td><td class="best ours">71.1</td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+
+        <h3>Low-level policy extraction with AWR</h3>
+        <ul>
+            <li>
+                We examine whether the gains of AVA persist with the default policy extraction setup of HIQL.
+                For both AVA and \(n\)-step VA, we replace DDPG+BC with AWR for low-level policy training.
+                We set the inverse temperature to 3.0, as in HIQL.
+            </li>
+            <li>
+                AVA still achieves a higher success rate than \(n\)-step VA.
+                Therefore, the improvement is not limited to the low-level policy extraction method used in the main experiments.
+            </li>
+        </ul>
+        <figure>
+            <img class="w-40" src="img/fig6_awr.png" width="1021" height="480" loading="lazy" decoding="async"
+                 alt="Learning curves of the success rate on antmaze-giant-stitch over one million training steps with AWR for the low-level policy. The curve of AVA stays above the curve of n-step VA.">
+            <figcaption>Comparison of AVA and \(n\)-step VA with AWR for low-level policy training on <span class="text-task">AGS</span>.</figcaption>
+        </figure>
+
+        <h3>Junction selection quality</h3>
+        <ul>
+            <li>
+                The figure below compares the junctions selected under each criterion.
+                For comparison, we select trajectories containing both AVA junctions and Density-based AVA junctions.
+                For Random VA, we randomly sample four states from each selected trajectory to compare all three methods on the same trajectories.
+            </li>
+            <li>
+                For each junction \(s\), dashed white lines represent the trajectory \(\tau_s\) containing \(s\),
+                and solid colored lines represent downstream segments \(\tau_{>m}\) for \(m \in \mathcal{M}(s)\).
+            </li>
+        </ul>
+        <figure>
+            <img class="w-70" src="img/fig7_junctions.webp" width="1545" height="977" loading="lazy" decoding="async"
+                 alt="Zoom-in views of the maze for junctions selected by AVA, Density-based AVA and Random VA, on the full dataset (top row) and on the 25% subset (bottom row). The downstream segments from the AVA junctions spread into more corridors than those from the other two.">
+            <figcaption>
+                <b>Comparison of selected junctions on the full <span class="text-task">AGS</span> dataset and the 25% subset.</b>
+                In the illustrated examples, AVA junctions have broader downstream coverage than Density-based AVA and Random VA junctions.
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                On both the full <span class="text-task">AGS</span> dataset and the 25% subset,
+                <b>AVA junctions have broader downstream coverage</b> than Density-based AVA and Random VA junctions.
+                The broader downstream coverage is consistent with the higher success rates of AVA over Density-based AVA and Random VA in the subsampled evaluation above.
+            </li>
+        </ul>
+
+        <h3>Effect of cell size</h3>
+        <figure>
+            <img class="w-85" src="img/fig8_cellsize.png" width="2230" height="755" loading="lazy" decoding="async"
+                 alt="Three groups of plots for cell sizes 0.01, 0.1 and 1.0 on antmaze-giant-stitch. (a) Learning curves: cell size 0.1 ends highest, above the dashed line of Density-based AVA. (b) Histograms of the adapted horizon k, with full-length backup fractions of 0.11, 0.32 and 0.73. (c) Histograms of junction scores; at cell size 0.01, a fraction of 0.78 of the states have a score of zero.">
+            <figcaption>
+                <b>Effect of cell size on AVA on <span class="text-task">AGS</span>.</b>
+                (a) Learning curves, with the dashed line showing Density-based AVA.
+                (b) Distributions of adapted horizon lengths \(k\). The bars to the right of each plot represent the fraction of full-length backups (\(k = n\)).
+                (c) Distributions of junction scores. The bars to the left of each plot represent the fraction of states with zero junction scores.
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                The default cell size of 0.1 achieves the highest mean success among the tested values (a).
+            </li>
+            <li>
+                Larger cells may increase the imbalance in trajectory counts across cells.
+                More overlapping trajectories tend to provide broader downstream coverage.
+                Therefore, cells may receive high junction scores simply because they contain many trajectories.
+                At a cell size of 1.0, the selected junctions cluster at a few locations, as shown below.
+            </li>
+        </ul>
+        <figure>
+            <img class="w-70" src="img/fig9_dist.webp" width="1989" height="757" loading="lazy" decoding="async"
+                 alt="Two top-down views of the giant maze with selected junctions drawn as dots. (a) With a cell size of 0.1, the junctions are spread along the corridors. (b) With a cell size of 1.0, they are concentrated in a few clusters.">
+            <figcaption>
+                <b>Spatial distribution of selected junctions on <span class="text-task">AGS</span></b> with cell sizes of (a) 0.1 and (b) 1.0.
+                We subsample and display 1000 junctions for visual clarity.
+            </figcaption>
+        </figure>
+        <ul>
+            <li>
+                The concentration can prevent many backups from finding a junction before the maximum horizon.
+                With \(\eta\) fixed, 73% of backups reach the maximum horizon at a cell size of 1.0, compared with 32% at the default cell size of 0.1.
+                Therefore, the value updates of AVA become more similar to the value updates of \(n\)-step VA.
+            </li>
+            <li>
+                Smaller cells are less likely to contain states from multiple trajectories.
+                When \(\mathcal{M}(s)\) contains only states from \(\tau_s\), the junction score is zero by construction.
+                At a cell size of 0.01, 78% of states receive a score of zero.
+                In this case, even a single overlapping trajectory can give \(s\) a positive score.
+                When an overlap alone can rank \(s\) above the many states with zero scores, junction selection may resemble Density-based AVA.
+                The success rate is also close to that of Density-based AVA.
+            </li>
+            <li>
+                The backup-length distributions at cell sizes 0.01 and 0.1 show similar patterns for \(k &lt; n\).
+                However, AVA achieves higher mean success with a cell size of 0.1.
+                Therefore, similar patterns in backup lengths below \(n\) do not necessarily imply similar success rates.
+            </li>
+        </ul>
+
+        <h3>Evaluation with visual observations</h3>
+        <ul>
+            <li>
+                We examine whether junction scoring can be applied to visual observations,
+                where the state coordinates selected for junction scoring are not directly available.
+                We evaluate AVA w/ HILP and \(n\)-step VA on <span class="text-task">visual-puzzle-4&times;4</span> from OGBench.
+            </li>
+            <li>
+                AVA w/ HILP uses the latent space of a HILP encoder trained on visual observations for junction scoring.
+                Notably, the HILP encoder is used only for junction scoring, and the value and policy networks of both methods are trained directly on visual observations.
+                Both methods follow the original policy extraction of HIQL with \(\beta_h = \beta_l = 3.0\).
+            </li>
+        </ul>
+        <figure class="table-figure narrow">
+            <figcaption>
+                <b>Results with visual observations.</b>
+                Success rates (%) on <span class="text-task">visual-puzzle-4&times;4</span> over 3 seeds.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="names single"><th class="l">Dataset</th><th><i>n</i>-step VA</th><th class="ours">AVA w/ HILP</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th class="l"><span class="text-task">visual-puzzle-4&times;4</span></th><td>0.3<span class="sd">±0.6</span></td><td class="best ours">44.5<span class="sd">±34.9</span></td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>AVA w/ HILP achieves a higher mean success rate than \(n\)-step VA.</li>
+        </ul>
+
+        <h3>Computational cost of junction scoring</h3>
+        <ul>
+            <li>
+                We measure the preprocessing time of AVA on the full and subsampled <span class="text-task">AGS</span> datasets.
+                Let \(N\) denote the number of dataset states.
+                The total preprocessing time increases approximately linearly with \(N\) over the evaluated range.
+                The downstream coverage calculation accounts for most of the total preprocessing time.
+                All timing measurements use a desktop computer with an Intel Core i9-13900 CPU and an NVIDIA GeForce RTX 4090 GPU.
+            </li>
+        </ul>
+        <figure class="table-figure narrow">
+            <figcaption>
+                <b>Preprocessing time of AVA on <span class="text-task">AGS</span>.</b>
+                \(N\) denotes the number of dataset states.
+            </figcaption>
+            <div class="table-wrap">
+<table class="results">
+<thead>
+<tr class="names single"><th class="l">Dataset</th><th class="l">Fraction</th><th class="r">\(N\)</th><th>Coverage calculation (s)</th><th>Total (s)</th></tr>
+</thead>
+<tbody>
+<tr class="sep"><th rowspan="3" class="l grp"><abbr class="text-task" title="antmaze-giant-stitch">AGS</abbr></th><th class="l">full</th><td class="r">1,005,000</td><td>15.53</td><td>16.39</td></tr>
+<tr><th class="l">50%</th><td class="r">502,500</td><td>7.24</td><td>7.69</td></tr>
+<tr><th class="l">25%</th><td class="r">251,250</td><td>3.52</td><td>3.77</td></tr>
+</tbody>
+</table>
+            </div>
+        </figure>
+        <ul>
+            <li>
+                We also analyze the memory required for preprocessing.
+                The preprocessing stores per-state information and caches the downstream coverage sets for each cell.
+                Each state contributes at most \(T\) entries to the cached coverage sets, where \(T\) is the maximum trajectory length.
+                Therefore, the memory complexity is bounded as follows: \(O(N + NT) = O(NT)\).
             </li>
         </ul>
     </div>
@@ -836,14 +1046,14 @@
     <div class="row">
         <hr>
         <p class="footer">
-            The design of this page follows the project pages of <a href="https://seohong.me/" target="_blank" rel="noopener">Seohong Park</a>,
+            The layout of this page follows the project pages of <a href="https://seohong.me/" target="_blank" rel="noopener">Seohong Park</a>,
             whose template was borrowed from <a href="http://mgharbi.com/" target="_blank" rel="noopener">Micha&euml;l Gharbi</a>
             and <a href="https://jonbarron.info/" target="_blank" rel="noopener">Jon Barron</a>.
         </p>
     </div>
 
 </main>
-<script src="js/app.js?v=20261223"></script>
+<script src="js/app.js?v=20261223b"></script>
 </body>
 
 </html>
