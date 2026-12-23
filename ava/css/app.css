@@ -133,6 +133,10 @@ figcaption { margin: 8px auto 0; max-width: 920px; color: #5a4f46; font-size: 92
 .w-85 { max-width: 85%; }
 @media (max-width: 991px) { .w-40 { max-width: 60%; } .w-50 { max-width: 70%; } .w-60 { max-width: 80%; } .w-70, .w-85 { max-width: 100%; } }
 @media (max-width: 767px) { .w-40 { max-width: 85%; } .w-50, .w-60 { max-width: 100%; } }
+/* Two figures side by side; they stack on phones. */
+.figure-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; align-items: start; margin: 16px 0 18px; }
+.figure-row figure { margin: 0; }
+@media (max-width: 767px) { .figure-row { grid-template-columns: 1fr; } }
 /* A figure nested in a bullet lines up with the page column rather than with the indented text. */
 li > figure { margin-left: -40px; }
 @media (max-width: 767px) { li > figure { margin-left: -22px; } }
