@@ -1,0 +1,254 @@
+WEBVTT
+
+00:00.300 --> 00:03.246
+Adaptive Value Anchoring
+for Long-Horizon Stitching
+
+00:03.286 --> 00:05.277
+in Offline Reinforcement Learning.
+
+00:06.500 --> 00:07.846
+An important challenge
+
+00:07.886 --> 00:11.917
+in offline goal-conditioned RL is
+enabling trajectory stitching.
+
+00:12.100 --> 00:16.069
+The stitch dataset has trajectory
+lengths of only 200 steps,
+
+00:16.109 --> 00:19.383
+so no single trajectory
+reaches the distant goal.
+
+00:19.483 --> 00:23.976
+Therefore, reaching distant goals
+requires stitching multiple trajectories.
+
+00:25.400 --> 00:28.347
+Here, the dataset consists
+of three trajectories,
+
+00:28.387 --> 00:31.070
+and reaching the goal
+requires two stitches.
+
+00:31.200 --> 00:34.427
+Stitching commonly relies on
+temporal difference learning.
+
+00:35.200 --> 00:38.292
+Repeated backups propagate
+sparse goal-conditioned
+
+00:38.332 --> 00:40.711
+reward signals across the state space.
+
+00:40.811 --> 00:44.386
+Bootstrapping from junction
+states allows the reward signal
+
+00:44.426 --> 00:46.510
+to propagate between trajectories.
+
+00:51.100 --> 00:54.876
+However, repeated backups can
+accumulate estimation bias
+
+00:54.916 --> 00:58.051
+and even reverse the
+estimated value ordering.
+
+01:00.100 --> 01:03.221
+Therefore, a greedy policy
+would move away from the goal.
+
+01:03.800 --> 01:05.876
+To mitigate bias accumulation,
+
+01:05.916 --> 01:10.711
+horizon reduction methods use longer
+backups to reduce backup depth.
+
+01:12.100 --> 01:14.878
+The 5-step update reduces
+accumulated error
+
+01:14.918 --> 01:18.849
+but propagates the stitched
+value only to every fifth state.
+
+01:20.400 --> 01:25.428
+Horizon reduction can hinder stitching.
+Longer backups can skip junction states.
+
+01:26.300 --> 01:30.931
+A fixed-horizon backup bootstraps only
+from the value at the segment endpoint.
+
+01:31.500 --> 01:36.259
+First, the value increase can be diluted
+by lower values at nearby states.
+
+01:36.400 --> 01:39.709
+Moreover, propagation to the
+next trajectory can fail
+
+01:39.749 --> 01:42.087
+when the next junction is misaligned.
+
+01:43.100 --> 01:45.975
+Therefore, we propose
+Adaptive Value Anchoring,
+
+01:46.015 --> 01:50.046
+which adapts backup lengths to
+anchor backups to junction states.
+
+01:52.400 --> 01:56.399
+AVA ends each backup at a junction
+within the backup horizon.
+
+01:58.294 --> 02:01.935
+With the 5-step update,
+misalignment prevents the stitched value
+
+02:01.975 --> 02:03.930
+from reaching the second junction.
+
+02:04.030 --> 02:09.350
+On the other hand, AVA completes both
+stitches with less error than single-step TD.
+
+02:10.400 --> 02:13.415
+In summary, single-step TD
+accumulates bias,
+
+02:13.455 --> 02:16.232
+and the 5-step update hinders stitching.
+
+02:16.332 --> 02:18.599
+AVA can mitigate bias accumulation
+
+02:18.639 --> 02:22.507
+while preserving reward
+propagation between trajectories.
+
+02:24.400 --> 02:29.200
+If we designate all states as junctions,
+AVA approaches single-step TD.
+
+02:30.300 --> 02:33.194
+Therefore, junctions should
+be assigned selectively.
+
+02:34.200 --> 02:38.886
+We propose a junction score that measures
+how useful each state is as a junction.
+
+02:40.700 --> 02:43.376
+A junction that enables
+broader state coverage
+
+02:43.416 --> 02:45.837
+through stitching can support more tasks.
+
+02:45.937 --> 02:49.463
+The junction score of s counts
+additional cells covered
+
+02:49.503 --> 02:53.134
+by downstream segments of
+trajectories overlapping at s.
+
+02:53.400 --> 02:58.293
+When the overlapping trajectories cover
+more cells, s receives a higher score.
+
+02:59.900 --> 03:04.731
+High trajectory density does not
+necessarily imply additional coverage.
+
+03:04.771 --> 03:07.172
+In (c), the junction score is zero.
+
+03:09.500 --> 03:11.745
+A state receives a high junction score
+
+03:11.785 --> 03:16.356
+when the overlapping trajectories continue
+into different parts of the maze.
+
+03:18.000 --> 03:22.606
+Even where many trajectories overlap,
+the score is low if they end near s.
+
+03:24.800 --> 03:28.855
+We precompute the scores once
+and designate the top fraction η
+
+03:28.895 --> 03:30.942
+of dataset states as junctions.
+
+03:33.700 --> 03:37.999
+AVA ends each backup at the first
+junction within the n-step window.
+
+03:40.100 --> 03:44.258
+We then replace the single-step target
+with an adaptive-horizon target.
+
+03:45.400 --> 03:51.127
+We compare rollouts of HIQL, n-step VA,
+and AVA on antmaze-giant-stitch.
+
+03:52.100 --> 03:56.483
+AVA and n-step VA share the same
+hyperparameters and policy extraction
+
+03:56.523 --> 03:59.871
+and differ only in the choice
+of the bootstrap state.
+
+04:01.600 --> 04:04.852
+On this dataset,
+AVA achieves approximately twice
+
+04:04.892 --> 04:07.244
+the mean success rate of n-step VA.
+
+04:10.134 --> 04:15.301
+In the puzzle tasks, a robot arm presses
+buttons to reach a goal configuration.
+
+04:15.534 --> 04:19.810
+On puzzle-4x4, AVA achieves
+the highest mean success rate.
+
+04:20.968 --> 04:26.373
+AVA improves over the fixed-horizon
+counterpart on all seven OGBench datasets.
+
+04:27.068 --> 04:31.641
+Under common settings, AVA also achieves
+the highest average success rate.
+
+04:33.768 --> 04:37.333
+We also subsample trajectories
+from the stitch datasets.
+
+04:37.968 --> 04:42.989
+Subsampling can reduce trajectory overlap
+and thereby make stitching more difficult.
+
+04:43.568 --> 04:48.121
+AVA achieves the highest mean success
+rate in every subsampled setting.
+
+04:49.768 --> 04:52.407
+AVA anchors TD backups at junction states
+
+04:52.447 --> 04:55.452
+to preserve stitching
+under horizon reduction.

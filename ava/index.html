@@ -62,9 +62,10 @@
     <div class="row" id="video">
         <figure>
             <video class="framed" width="1920" height="1080" controls playsinline preload="metadata" poster="img/posters/overview.webp" aria-label="Overview video of Adaptive Value Anchoring">
-                <source src="videos/overview.mp4" type="video/mp4">
+                <source src="videos/overview_narrated.mp4" type="video/mp4">
+                <track kind="captions" src="videos/overview_narrated.en.vtt" srclang="en" label="English">
             </video>
-            <figcaption>Overview video (5 min, no audio).</figcaption>
+            <figcaption>Overview video (5 min, narrated, with English captions).</figcaption>
         </figure>
     </div>
 
@@ -214,9 +215,9 @@
             </li>
         </ul>
         <figure>
-            <video class="clip w-70" width="1770" height="676" muted loop playsinline controls preload="none" poster="img/posters/clip_backup.webp"
-                   aria-label="Backups along one dataset trajectory. With the fixed n-step backup, the value increase reaches only every n-th state and skips the junction to the next trajectory. With the AVA adaptive backup, each backup ends at a junction and every state before it receives the value increase.">
-                <source src="videos/clips/backup.mp4" type="video/mp4">
+            <video class="clip w-70" width="1770" height="462" muted loop playsinline controls preload="none" poster="img/posters/clip_adaptive_backup.webp"
+                   aria-label="Adaptive backups of AVA along one dataset trajectory with two junction states. Each backup ends at the first junction within the n-step window, so every state before a junction receives the reward signal.">
+                <source src="videos/clips/adaptive_backup.mp4" type="video/mp4">
             </video>
         </figure>
         <ul>
