@@ -19,7 +19,7 @@
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/app.css?v=20261223c">
+    <link rel="stylesheet" href="css/app.css?v=20261227">
 
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
@@ -51,22 +51,11 @@
 
     <div class="row text-center">
         <ul class="list-inline links">
-            <li><span class="soon">Paper <small>(coming soon)</small></span></li>
-            <li><a href="#video">Video</a></li>
+            <li><span class="soon">arXiv <small>(coming soon)</small></span></li>
+            <li><span class="soon">YouTube <small>(coming soon)</small></span></li>
             <li><span class="soon">Code <small>(coming soon)</small></span></li>
             <li><a href="#bibtex">BibTeX</a></li>
         </ul>
-    </div>
-
-    <!-- ============================== Overview video ============================== -->
-    <div class="row" id="video">
-        <figure>
-            <video class="framed" width="1920" height="1080" controls playsinline preload="metadata" poster="img/posters/overview.webp" aria-label="Overview video of Adaptive Value Anchoring">
-                <source src="videos/overview_narrated.mp4" type="video/mp4">
-                <track kind="captions" src="videos/overview_narrated.en.vtt" srclang="en" label="English">
-            </video>
-            <figcaption>Overview video (5 min, narrated, with English captions).</figcaption>
-        </figure>
     </div>
 
     <!-- ============================== TL;DR ============================== -->
@@ -93,18 +82,6 @@
                 An important capability of offline goal-conditioned reinforcement learning (GCRL) is <b>stitching</b>,
                 which can enable agents to solve long-horizon tasks by combining shorter trajectories.
             </li>
-        </ul>
-        <figure>
-            <video class="clip w-40" width="1114" height="862" muted loop playsinline controls preload="none" poster="img/posters/clip_stitching.webp"
-                   aria-label="Dataset trajectories on antmaze-giant-stitch, and a route from the start to the goal stitched from several of them">
-                <source src="videos/clips/stitching.mp4" type="video/mp4">
-            </video>
-            <figcaption>
-                On <span class="text-task">antmaze-giant-stitch</span>, the maximum episode length is 1000 steps,
-                but the trajectory length in the dataset is only 200 steps.
-            </figcaption>
-        </figure>
-        <ul>
             <li>
                 Stitching relies on bootstrapping from the value of a <span class="text-junction">junction state</span> shared by multiple trajectories.
                 However, a fixed-horizon backup bootstraps only from the value at the segment endpoint.
@@ -213,14 +190,6 @@
                 </span>
                 where \(\mathcal{J}\) contains the selected junction states and \(n\) is the maximum horizon length.
             </li>
-        </ul>
-        <figure>
-            <video class="clip w-70" width="1770" height="462" muted loop playsinline controls preload="none" poster="img/posters/clip_adaptive_backup.webp"
-                   aria-label="Adaptive backups of AVA along one dataset trajectory with two junction states. Each backup ends at the first junction within the n-step window, so every state before a junction receives the reward signal.">
-                <source src="videos/clips/adaptive_backup.mp4" type="video/mp4">
-            </video>
-        </figure>
-        <ul>
             <li>
                 For policy extraction, we follow the hierarchical policy structure of HIQL and train the low-level policy with DDPG+BC.
                 We use a flat DDPG+BC policy for state-based manipulation tasks.
@@ -324,22 +293,13 @@
                 The percentages are the success rates in the table above, and the videos show one training run per method.
             </figcaption>
         </figure>
-        <div class="figure-row">
-            <figure>
-                <video class="clip" width="1856" height="734" muted loop playsinline controls preload="none" poster="img/posters/clip_rollouts_humanoid.webp"
-                       aria-label="Rollout of AVA on humanoidmaze-giant-stitch, with a top-down view of the maze and a zoom-in view of the humanoid. The humanoid reaches the goal in 2,375 steps.">
-                    <source src="videos/clips/rollouts_humanoid.mp4" type="video/mp4">
-                </video>
-                <figcaption>AVA on <span class="text-task">humanoidmaze-giant-stitch</span> (6&times; speed).</figcaption>
-            </figure>
-            <figure>
-                <video class="clip" width="1856" height="506" muted loop playsinline controls preload="none" poster="img/posters/clip_puzzle.webp"
-                       aria-label="Rollouts of AVA on three puzzle-4x4 tasks. In each, the robot arm presses buttons until the array matches the goal configuration shown in the inset.">
-                    <source src="videos/clips/puzzle.mp4" type="video/mp4">
-                </video>
-                <figcaption>AVA on <span class="text-task">puzzle-4&times;4</span>.</figcaption>
-            </figure>
-        </div>
+        <figure>
+            <video class="clip w-70" width="1856" height="506" muted loop playsinline controls preload="none" poster="img/posters/clip_puzzle.webp"
+                   aria-label="Rollouts of AVA on three puzzle-4x4 tasks. In each, the robot arm presses buttons until the array matches the goal configuration shown in the inset.">
+                <source src="videos/clips/puzzle.mp4" type="video/mp4">
+            </video>
+            <figcaption>AVA on <span class="text-task">puzzle-4&times;4</span>.</figcaption>
+        </figure>
 
         <h3>Evaluation on subsampled OGBench datasets</h3>
         <ul>
@@ -503,7 +463,7 @@
     </div>
 
 </main>
-<script src="js/app.js?v=20261223c"></script>
+<script src="js/app.js?v=20261227"></script>
 </body>
 
 </html>
