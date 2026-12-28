@@ -177,6 +177,9 @@ table.results mjx-container { font-size: 100% !important; }
 
 /* ---------- Details ---------- */
 details { margin: 4px 0 8px; }
+/* A collapsible bullet: the disclosure triangle sits in the gutter, in place of the bullet. */
+li.has-details { list-style: none; }
+li.has-details > details > summary { list-style-position: outside; }
 summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 summary:hover { color: var(--accent-hover); }
 details[open] > summary { margin-bottom: 6px; }
