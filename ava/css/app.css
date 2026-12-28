@@ -1,30 +1,40 @@
 /* Project page for Adaptive Value Anchoring (ICLR 2027).
    The layout follows https://seohong.me/projects/offrl-bottlenecks/ (Bootstrap 3 proportions, Source Sans 3).
-   The colours are those of https://shlim-robotics.github.io/ (warm ink, burnt-orange accent).
+   The colours are the page's own: a mint accent matched to the teaser figure, on cool neutrals.
    Written without a framework, so the page has no dependency beyond the fonts and MathJax. */
 
 @import url("https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:ital,wght@0,300..700;1,300..700&display=swap");
 
 :root {
-  --ink: #302923;
-  --muted: #776b61;
-  --line: #ece3dc;
-  --accent: #b84c16;
-  --accent-hover: #943b0f;
-  --accent-strong: #9a410d;
-  --accent-border: #e5c9b4;
-  --accent-soft: #fff0e2;
-  --wash: #fff5ed;
-  /* The three terms below keep the colours they have in the teaser figure. */
+  /* Mint, taken from the junction marker of the teaser figure (#00c8b3).
+     --accent-bright is for bars and marks only; text uses the deeper shades, which keep a 4.5:1 contrast on white. */
+  --accent-bright: #00c8b3;
+  --accent: #078375;
+  --accent-hover: #05665b;
+  --accent-strong: #066f63;
+  --accent-border: #a0e3dd;
+  --accent-soft: #dcf7f4;
+  --wash: #edfaf9;
+  --selection: #bef4ee;
+  /* Cool neutrals, so that the greys do not pull against the mint. */
+  --ink: #1c2826;
+  --caption: #4a5856;
+  --muted: #5c6a67;
+  --faint: #6b7976;
+  --disabled: #7f8d8a;
+  --rule: #a7b6b2;
+  --line: #e1eae7;
+  --surface: #f5faf9;
+  /* Dilution and misalignment keep the colours they have in the teaser figure; the junction is the accent itself. */
   --dilution: #1877d8;
   --misalignment: #d92d2d;
-  --junction: #0b8574;
+  --junction: var(--accent);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-::selection { background: #ffdcc2; }
+::selection { background: var(--selection); }
 
 body {
   margin: 0;
@@ -63,7 +73,7 @@ p { margin: 0 0 10px; }
 ul { margin: 0 0 10px; padding-left: 40px; }
 ul ul { margin-bottom: 0; }
 li { margin: 0 0 3px; }
-li::marker { color: #b9aa9d; }
+li::marker { color: var(--accent-bright); }
 @media (max-width: 767px) { ul { padding-left: 22px; } }
 
 /* ---------- Title block ---------- */
@@ -72,12 +82,12 @@ li::marker { color: #b9aa9d; }
 .list-inline > li { display: inline-block; margin: 0 0.5em; }
 .authors { margin-top: 6px; }
 .authors li { margin: 0 0.9em; font-size: 110%; }
-.affiliations { color: #5a4f46; margin-bottom: 4px; }
+.affiliations { color: var(--caption); margin-bottom: 4px; }
 .affiliations span { display: inline-block; margin: 0 0.6em; }
 .affiliations .note { display: block; font-size: 88%; color: var(--muted); margin-top: 2px; }
 .links { margin-top: 10px; }
 .links li { margin: 0 0.8em 6px; font-size: 18px; font-weight: 700; }
-.links .soon { color: #9a8f86; }
+.links .soon { color: var(--disabled); }
 .links .soon small { font-weight: 400; font-size: 82%; }
 
 /* ---------- Text accents ---------- */
@@ -103,7 +113,7 @@ abbr.text-task { text-decoration: none; cursor: help; }
 .block-takeaway {
   display: block;
   border: 1px solid var(--accent-border);
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--accent-bright);
   background-color: var(--wash);
   border-radius: 6px;
   padding: 10px 14px;
@@ -112,7 +122,7 @@ abbr.text-task { text-decoration: none; cursor: help; }
 .block-lemma {
   display: block;
   border-left: 3px solid var(--accent-border);
-  background-color: #fbf8f5;
+  background-color: var(--surface);
   border-radius: 0 6px 6px 0;
   padding: 10px 14px;
   margin: 10px 0;
@@ -122,7 +132,7 @@ abbr.text-task { text-decoration: none; cursor: help; }
 figure { margin: 16px auto 18px; }
 figure img, figure video { display: block; width: 100%; height: auto; margin: 0 auto; }
 figure video { background: #ffffff; }
-figcaption { margin: 8px auto 0; max-width: 920px; color: #5a4f46; font-size: 92%; text-align: center; text-wrap: pretty; }
+figcaption { margin: 8px auto 0; max-width: 920px; color: var(--caption); font-size: 92%; text-align: center; text-wrap: pretty; }
 /* Width classes go on the image or video itself, so that the caption keeps the full column. */
 .w-40 { max-width: 40%; }
 .w-50 { max-width: 50%; }
@@ -150,16 +160,16 @@ table.results {
 table.results th, table.results td { font-size: 14px; line-height: 1.3; padding: 4px 7px; text-align: center; font-weight: 400; }
 table.results thead th { font-weight: 600; vertical-align: bottom; }
 /* Group headings carry a short rule that stops before the neighbouring group (booktabs' \cmidrule). */
-table.results tr.groups th:not([rowspan]) { position: relative; font-size: 13px; color: #5a4f46; }
-table.results tr.groups th:not([rowspan])::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: 0; border-bottom: 1px solid #b9aa9d; }
+table.results tr.groups th:not([rowspan]) { position: relative; font-size: 13px; color: var(--caption); }
+table.results tr.groups th:not([rowspan])::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: 0; border-bottom: 1px solid var(--rule); }
 table.results tbody tr.sep > * { border-top: 1px solid var(--ink); }
 table.results .l { text-align: left; }
 table.results .r { text-align: right; }
 table.results th.grp { vertical-align: middle; }
 table.results tbody th { font-weight: 400; }
-table.results .sd { font-size: 10.5px; color: #8a7d72; margin-left: 2px; }
+table.results .sd { font-size: 10.5px; color: var(--faint); margin-left: 2px; }
 table.results td.best { font-weight: 700; }
-table.results td.best .sd { color: #5a4f46; font-weight: 600; }
+table.results td.best .sd { color: var(--caption); font-weight: 600; }
 table.results .ours { background: var(--wash); }
 table.results thead th.ours, table.results tr.groups th.ours { color: var(--accent-strong); }
 table.results tr.avg td, table.results tr.avg th { padding-top: 6px; padding-bottom: 6px; }
@@ -177,7 +187,7 @@ details[open] > summary { margin-bottom: 6px; }
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
-  background: #fbf8f5;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
   font-family: 'Source Code Pro', Menlo, Consolas, monospace;
